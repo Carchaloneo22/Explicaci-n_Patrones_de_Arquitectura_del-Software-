@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitectura en Capas — Patrón de Diseño de Software</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf8f5;
+  --bg-dark: #f0ece6;
+  --surface: #ffffff;
+  --text: #1a1a2e;
+  --text-dim: #6b6b80;
+  --text-light: #9b9bae;
+  --presentation: #e74c3c;
+  --presentation-light: #fdecea;
+  --business: #f39c12;
+  --business-light: #fef5e7;
+  --data: #2ecc71;
+  --data-light: #eafaf1;
+  --accent: #6c5ce7;
+  --accent-light: #f0eef9;
+  --infra: #8e44ad;
+  --infra-light: #f4ecf7;
+  --border: #e8e4de;
+  --shadow: rgba(26,26,46,0.06);
+  --shadow-md: rgba(26,26,46,0.1);
+
+  /* Layer specific - matching the image diagram */
+  --ui: #d4ac6e;
+  --pres: #e8c468;
+  --app: #7eb8da;
+  --domain: #8bc48a;
+  --persist: #e8a86b;
+  --dataL: #d45d4c;
+  --infraL: #d4a0c0;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--accent); color: white; }
+
+/* === NAV === */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(250,248,245,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-inner {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 68px;
+  padding: 0 2rem;
+}
+
+.nav-logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+
+.nav-logo .logo-layers {
+  display: flex; flex-direction: column; gap: 2px;
+  width: 22px;
+}
+
+.nav-logo .logo-layers span {
+  height: 3px; border-radius: 2px;
+}
+
+.nav-logo .logo-layers span:nth-child(1) { background: var(--presentation); width: 14px; }
+.nav-logo .logo-layers span:nth-child(2) { background: var(--business); width: 18px; }
+.nav-logo .logo-layers span:nth-child(3) { background: var(--data); width: 22px; }
+
+.nav-links {
+  display: flex; gap: 2rem; list-style: none;
+}
+
+.nav-links a {
+  font-size: 0.82rem; font-weight: 500;
+  color: var(--text-dim);
+  text-decoration: none;
+  letter-spacing: 0.03em;
+  transition: color 0.3s;
+}
+
+.nav-links a:hover { color: var(--text); }
+
+.hamburger {
+  display: none;
+  background: none; border: none;
+  font-size: 1.4rem; color: var(--text);
+  cursor: pointer;
+}
+
+/* === HERO === */
+.hero {
+  min-height: 100vh;
+  display: flex; align-items: center;
+  padding: 7rem 2rem 5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -200px; right: -200px;
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(108,92,231,0.06), transparent 70%);
+  pointer-events: none;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -150px; left: -150px;
+  width: 500px; height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(46,204,113,0.05), transparent 70%);
+  pointer-events: none;
+}
+
+.hero-inner {
+  max-width: 1280px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  width: 100%;
+}
+
+.hero-text {
+  position: relative; z-index: 1;
+}
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-light);
+  padding: 0.4rem 1rem;
+  border-radius: 100px;
+  margin-bottom: 1.5rem;
+  animation: fadeInUp 0.7s ease both;
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.8rem, 6vw, 4.5rem);
+  line-height: 1.1;
+  font-weight: 900;
+  margin-bottom: 1.5rem;
+  animation: fadeInUp 0.7s 0.1s ease both;
+}
+
+.hero h1 em {
+  font-style: italic;
+  background: linear-gradient(135deg, var(--presentation), var(--business), var(--data));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-desc {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  max-width: 500px;
+  margin-bottom: 2rem;
+  animation: fadeInUp 0.7s 0.2s ease both;
+}
+
+.hero-btns {
+  display: flex; gap: 1rem; flex-wrap: wrap;
+  animation: fadeInUp 0.7s 0.3s ease both;
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.9rem 1.8rem;
+  border-radius: 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600; font-size: 0.9rem;
+  text-decoration: none;
+  border: none; cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-dark {
+  background: var(--text);
+  color: white;
+}
+.btn-dark:hover { transform: translateY(-2px); box-shadow: 0 8px 25px var(--shadow-md); }
+
+.btn-ghost {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Hero Cake Illustration */
+.hero-visual {
+  position: relative;
+  display: flex; justify-content: center; align-items: center;
+  animation: fadeInUp 0.7s 0.35s ease both;
+}
+
+.cake-stack {
+  position: relative;
+  width: 340px;
+}
+
+.cake-layer {
+  position: relative;
+  padding: 1.1rem 1.5rem;
+  border-radius: 14px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-bottom: 8px;
+  box-shadow: 0 3px 12px var(--shadow);
+  transition: all 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+  cursor: default;
+  border: 1.5px solid transparent;
+}
+
+.cake-layer:hover {
+  transform: translateX(8px) scale(1.02);
+  z-index: 5;
+}
+
+.cake-layer small {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 400;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+.cake-layer.l-ui       { background: #f5e6c8; color: #5a4020; border-color: #d4ac6e; }
+.cake-layer.l-pres     { background: #fdf0c4; color: #6b5a10; border-color: #e8c468; width: 92%; margin-left: auto; margin-right: auto; }
+.cake-layer.l-app      { background: #d0e8f5; color: #1a4a6b; border-color: #7eb8da; width: 84%; margin-left: auto; margin-right: auto; }
+.cake-layer.l-domain   { background: #d0f0d0; color: #1a5a2a; border-color: #8bc48a; width: 76%; margin-left: auto; margin-right: auto; }
+.cake-layer.l-persist  { background: #f5dcc8; color: #6b3a10; border-color: #e8a86b; width: 88%; margin-left: auto; margin-right: auto; }
+.cake-layer.l-data     { background: #f0c4c0; color: #6b1a15; border-color: #d45d4c; width: 96%; margin-left: auto; margin-right: auto; }
+
+.cake-label {
+  position: absolute;
+  left: -80px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-light);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.cake-arrow {
+  display: flex; justify-content: center;
+  margin: -4px 0;
+  color: var(--business);
+  font-size: 1.2rem;
+  animation: bounce 2s ease-in-out infinite;
+}
+
+.infra-bar {
+  position: absolute;
+  right: -50px; top: 20px; bottom: 20px;
+  width: 36px;
+  background: linear-gradient(180deg, #d4a0c0, #c080a0);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #5a2040;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+/* === SECTIONS === */
+section {
+  padding: 6rem 2rem;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.section-desc {
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  max-width: 680px;
+  margin-bottom: 3rem;
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* === WHAT IS === */
+.concept-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.concept-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  transition: all 0.35s;
+  position: relative;
+  overflow: hidden;
+}
+
+.concept-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 16px 16px 0 0;
+}
+
+.concept-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px var(--shadow);
+}
+
+.concept-card .card-icon {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem;
+  margin-bottom: 1.25rem;
+}
+
+.concept-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.concept-card p { color: var(--text-dim); font-size: 0.92rem; }
+
+/* Specific colors */
+.card-interfaces::before { background: var(--accent); }
+.card-interfaces .card-icon { background: var(--accent-light); }
+.card-services::before { background: var(--business); }
+.card-services .card-icon { background: var(--business-light); }
+.card-functions::before { background: var(--data); }
+.card-functions .card-icon { background: var(--data-light); }
+.card-layers::before { background: var(--presentation); }
+.card-layers .card-icon { background: var(--presentation-light); }
+
+/* === COMPONENTS (3 Layers) === */
+.layers-showcase {
+  display: grid; gap: 0;
+  margin-top: 2rem;
+}
+
+.layer-card {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 2rem;
+  padding: 2.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  position: relative;
+  transition: all 0.3s;
+}
+
+.layer-card:first-child { border-radius: 16px 16px 0 0; }
+.layer-card:last-child { border-radius: 0 0 16px 16px; }
+.layer-card:not(:last-child) { border-bottom: none; }
+
+.layer-card:hover { z-index: 2; box-shadow: 0 6px 30px var(--shadow); }
+
+.layer-card .layer-visual {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0.5rem;
+}
+
+.layer-card .layer-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.layer-card .layer-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem;
+}
+
+.layer-card h3 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; }
+.layer-card p { color: var(--text-dim); font-size: 0.95rem; margin-bottom: 0.75rem; }
+
+.layer-card .techs {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+}
+
+.layer-card .techs span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+
+/* Presentation */
+.layer-pres .layer-num { color: var(--presentation); }
+.layer-pres .layer-icon { background: var(--presentation-light); }
+.layer-pres { border-left: 4px solid var(--presentation); }
+
+/* Business */
+.layer-biz .layer-num { color: var(--business); }
+.layer-biz .layer-icon { background: var(--business-light); }
+.layer-biz { border-left: 4px solid var(--business); }
+
+/* Data */
+.layer-dat .layer-num { color: var(--data); }
+.layer-dat .layer-icon { background: var(--data-light); }
+.layer-dat { border-left: 4px solid var(--data); }
+
+/* Connector arrows between layers */
+.layer-connector {
+  display: flex; justify-content: center;
+  padding: 0.3rem 0;
+  color: var(--text-light);
+  font-size: 1.2rem;
+}
+
+/* === ANIMATION SECTION === */
+.anim-wrapper {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3rem 2rem;
+  box-shadow: 0 4px 20px var(--shadow);
+  margin-top: 2rem;
+}
+
+.anim-area {
+  width: 100%;
+  max-width: 750px;
+  margin: 0 auto;
+}
+
+/* Layer stack animation */
+.anim-stack {
+  position: relative;
+  display: flex; flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.anim-layer {
+  width: 100%;
+  max-width: 550px;
+  padding: 1.2rem 1.5rem;
+  border-radius: 12px;
+  display: flex; align-items: center; gap: 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.5s cubic-bezier(0.25,0.46,0.45,0.94);
+  position: relative;
+  cursor: default;
+  border: 2px solid transparent;
+  opacity: 0.6;
+}
+
+.anim-layer.active {
+  opacity: 1;
+  transform: scale(1.04);
+  z-index: 5;
+}
+
+.anim-layer .layer-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.anim-layer small {
+  font-weight: 400;
+  font-size: 0.75rem;
+  opacity: 0.7;
+  margin-left: auto;
+}
+
+.anim-layer.al-pres   { background: #fdecea; color: #8b1a10; }
+.anim-layer.al-pres .layer-dot { background: var(--presentation); }
+.anim-layer.al-pres.active { border-color: var(--presentation); box-shadow: 0 0 30px rgba(231,76,60,0.15); }
+
+.anim-layer.al-biz    { background: #fef5e7; color: #6b4a00; }
+.anim-layer.al-biz .layer-dot { background: var(--business); }
+.anim-layer.al-biz.active { border-color: var(--business); box-shadow: 0 0 30px rgba(243,156,18,0.15); }
+
+.anim-layer.al-data   { background: #eafaf1; color: #0a5a2a; }
+.anim-layer.al-data .layer-dot { background: var(--data); }
+.anim-layer.al-data.active { border-color: var(--data); box-shadow: 0 0 30px rgba(46,204,113,0.15); }
+
+/* Arrow between anim layers */
+.anim-arrow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 28px;
+  position: relative;
+}
+
+.anim-arrow .arrow-line {
+  width: 2px; height: 100%;
+  background: var(--border);
+  position: relative;
+}
+
+.anim-arrow .arrow-line::after {
+  content: '▼';
+  position: absolute;
+  bottom: -6px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+  color: var(--text-light);
+}
+
+.anim-arrow.arrow-active .arrow-line {
+  background: var(--accent);
+}
+
+.anim-arrow.arrow-active .arrow-line::after {
+  color: var(--accent);
+}
+
+.anim-arrow.arrow-up .arrow-line::after {
+  content: '▲';
+  top: -6px; bottom: auto;
+}
+
+/* Packet animation */
+.packet {
+  position: absolute;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(108,92,231,0.4);
+  opacity: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.packet.traveling {
+  opacity: 1;
+  animation: packetDown 0.6s ease-in-out forwards;
+}
+
+.packet.traveling-up {
+  opacity: 1;
+  animation: packetUp 0.6s ease-in-out forwards;
+}
+
+@keyframes packetDown {
+  0% { top: 0; opacity: 1; }
+  100% { top: 100%; opacity: 0.3; }
+}
+
+@keyframes packetUp {
+  0% { bottom: 0; opacity: 1; }
+  100% { bottom: 100%; opacity: 0.3; }
+}
+
+/* Controls */
+.anim-controls {
+  display: flex; justify-content: center; gap: 0.6rem;
+  margin: 2rem 0 1.5rem;
+  flex-wrap: wrap;
+}
+
+.step-btn {
+  padding: 0.55rem 1.2rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text-dim);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.step-btn:hover { border-color: var(--accent); color: var(--accent); }
+.step-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+.anim-description {
+  text-align: center;
+  padding: 1.25rem 1.5rem;
+  background: var(--bg);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  min-height: 90px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.anim-description p {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  max-width: 600px;
+}
+
+.anim-description .hl-pres { color: var(--presentation); font-weight: 600; }
+.anim-description .hl-biz { color: var(--business); font-weight: 600; }
+.anim-description .hl-data { color: var(--data); font-weight: 600; }
+.anim-description .hl-accent { color: var(--accent); font-weight: 600; }
+
+/* === SECOND ANIMATION: E-Commerce Flow === */
+.flow-anim {
+  margin-top: 3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+}
+
+.flow-anim h3 {
+  text-align: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.flow-anim .flow-subtitle {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  margin-bottom: 2rem;
+}
+
+.flow-timeline {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  padding: 1rem 0;
+  align-items: flex-start;
+}
+
+.flow-step {
+  flex: 1;
+  min-width: 200px;
+  text-align: center;
+  padding: 1rem;
+  position: relative;
+  opacity: 0.4;
+  transition: all 0.5s;
+}
+
+.flow-step.active { opacity: 1; }
+
+.flow-step .step-circle {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 0.75rem;
+  font-size: 1.3rem;
+  transition: all 0.5s;
+  border: 2px solid var(--border);
+  background: white;
+}
+
+.flow-step.active .step-circle {
+  transform: scale(1.15);
+  box-shadow: 0 4px 20px var(--shadow-md);
+}
+
+.flow-step.active.fs-pres .step-circle { border-color: var(--presentation); background: var(--presentation-light); }
+.flow-step.active.fs-biz .step-circle { border-color: var(--business); background: var(--business-light); }
+.flow-step.active.fs-data .step-circle { border-color: var(--data); background: var(--data-light); }
+.flow-step.active.fs-user .step-circle { border-color: var(--accent); background: var(--accent-light); }
+
+.flow-step h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
+.flow-step p { font-size: 0.75rem; color: var(--text-dim); }
+
+.flow-connector {
+  flex-shrink: 0;
+  display: flex; align-items: center;
+  padding-top: 1rem;
+  color: var(--text-light);
+  font-size: 1.2rem;
+  transition: color 0.5s;
+}
+
+.flow-connector.active { color: var(--accent); }
+
+.flow-controls {
+  display: flex; justify-content: center; gap: 0.75rem; margin-top: 1.5rem;
+}
+
+.flow-play-btn {
+  padding: 0.6rem 1.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.flow-play-btn:hover { border-color: var(--accent); color: var(--accent); }
+.flow-play-btn.playing { background: var(--accent); color: white; border-color: var(--accent); }
+
+.flow-desc-box {
+  text-align: center;
+  padding: 1rem;
+  margin-top: 1rem;
+  background: var(--bg);
+  border-radius: 10px;
+  min-height: 60px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.flow-desc-box p { color: var(--text-dim); font-size: 0.9rem; }
+
+/* === LEVELS VS LAYERS === */
+.levels-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.level-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  text-align: center;
+}
+
+.level-box h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.level-diagram {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  align-items: flex-end;
+  margin: 1.5rem 0;
+  min-height: 140px;
+}
+
+.server-box {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem;
+  display: flex; flex-direction: column; gap: 4px;
+  min-width: 110px;
+}
+
+.server-box .server-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+
+.mini-layer {
+  padding: 0.3rem 0.5rem;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ml-pres { background: var(--presentation-light); color: var(--presentation); }
+.ml-biz  { background: var(--business-light); color: var(--business); }
+.ml-data { background: var(--data-light); color: var(--data); }
+
+.level-box p {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+.level-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  margin-top: 0.5rem;
+}
+
+/* === PROS / CONS === */
+.proscons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.pc-col h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+  margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+
+.pc-col.pros h3 { color: var(--data); }
+.pc-col.cons h3 { color: var(--presentation); }
+
+.pc-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 0.75rem;
+  transition: all 0.3s;
+}
+
+.pc-card:hover { transform: translateX(4px); box-shadow: 0 4px 20px var(--shadow); }
+
+.pros .pc-card { border-left: 3px solid var(--data); }
+.cons .pc-card { border-left: 3px solid var(--presentation); }
+
+.pc-card h4 { font-size: 0.92rem; font-weight: 600; margin-bottom: 0.3rem; }
+.pc-card p { color: var(--text-dim); font-size: 0.85rem; }
+
+/* === COMPARISONS === */
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 2rem;
+  background: var(--surface);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.comparison-table th, .comparison-table td {
+  padding: 1rem 1.5rem;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.comparison-table th {
+  background: var(--bg-dark);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.comparison-table td {
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+.comparison-table tr:hover td { background: var(--bg); }
+
+/* === CASES === */
+.cases-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.case-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  transition: all 0.3s;
+}
+
+.case-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px var(--shadow); }
+
+.case-card .case-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.case-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.case-card p { color: var(--text-dim); font-size: 0.9rem; }
+
+.case-layers {
+  display: flex; gap: 0.4rem; margin-top: 1rem; flex-wrap: wrap;
+}
+
+.case-layers span {
+  font-size: 0.7rem; font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 5px;
+}
+
+/* === DESIGN STEPS === */
+.steps-grid {
+  display: grid;
+  gap: 0;
+  margin-top: 2rem;
+  counter-reset: step;
+}
+
+.design-step {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 1.5rem;
+  padding: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  transition: all 0.3s;
+}
+
+.design-step:first-child { border-radius: 14px 14px 0 0; }
+.design-step:last-child { border-radius: 0 0 14px 14px; }
+.design-step:not(:last-child) { border-bottom: none; }
+
+.design-step:hover { background: var(--bg); }
+
+.design-step .step-num {
+  counter-increment: step;
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  background: var(--accent-light);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.design-step .step-num::after { content: counter(step); }
+
+.design-step h4 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.3rem; }
+.design-step p { color: var(--text-dim); font-size: 0.92rem; }
+
+/* === FAQ === */
+.faq-list {
+  margin-top: 2rem;
+}
+
+.faq-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+  transition: all 0.3s;
+}
+
+.faq-item:hover { box-shadow: 0 4px 15px var(--shadow); }
+
+.faq-q {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  gap: 1rem;
+  user-select: none;
+}
+
+.faq-q .faq-icon {
+  font-size: 1.2rem;
+  transition: transform 0.3s;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease, padding 0.3s ease;
+}
+
+.faq-item.open .faq-a {
+  max-height: 300px;
+  padding: 0 1.5rem 1.25rem;
+}
+
+.faq-item.open .faq-icon { transform: rotate(45deg); }
+
+.faq-a p { color: var(--text-dim); font-size: 0.92rem; }
+
+/* === FOOTER === */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 3rem 2rem;
+  text-align: center;
+  background: var(--bg-dark);
+}
+
+footer .footer-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+footer p { color: var(--text-dim); font-size: 0.85rem; }
+
+/* === ANIMATIONS === */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: all 0.7s cubic-bezier(0.25,0.46,0.45,0.94);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 900px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 3rem; }
+  .hero-visual { order: -1; }
+  .cake-stack { width: 280px; }
+  .cake-label { display: none; }
+  .infra-bar { right: -36px; width: 28px; font-size: 0.55rem; }
+  .levels-section, .proscons, .cases-grid { grid-template-columns: 1fr; }
+  .layer-card { grid-template-columns: 1fr; }
+  .layer-card .layer-visual { flex-direction: row; }
+  .comparison-table { font-size: 0.8rem; }
+  .comparison-table th, .comparison-table td { padding: 0.75rem 1rem; }
+}
+
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .hamburger { display: block; }
+  .nav-links.open {
+    display: flex; flex-direction: column;
+    position: absolute; top: 68px; left: 0; right: 0;
+    background: var(--bg);
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border);
+    gap: 1rem;
+  }
+  .flow-timeline { flex-direction: column; align-items: center; }
+  .flow-connector { transform: rotate(90deg); padding: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <div class="logo-layers"><span></span><span></span><span></span></div>
+      Capas
+    </div>
+    <button class="hamburger" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
+    <ul class="nav-links">
+      <li><a href="#que-es">¿Qué es?</a></li>
+      <li><a href="#componentes">Componentes</a></li>
+      <li><a href="#animacion">Animación</a></li>
+      <li><a href="#niveles">Niveles</a></li>
+      <li><a href="#ventajas">Ventajas</a></li>
+      <li><a href="#comparacion">Comparación</a></li>
+      <li><a href="#diseño">Diseño</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-tag">⬡ Patrón de Arquitectura de Software</div>
+      <h1>Arquitectura en <em>Capas</em></h1>
+      <p class="hero-desc">
+        Divide tu sistema en niveles jerárquicos con responsabilidades específicas. Como un pastel bien elaborado, cada capa tiene su propósito y juntas crean una experiencia completa.
+      </p>
+      <div class="hero-btns">
+        <a href="#animacion" class="btn btn-dark">▷ Ver Animación</a>
+        <a href="#componentes" class="btn btn-ghost">Explorar Capas</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="cake-stack">
+        <div class="cake-layer l-ui">
+          <span class="cake-label" style="top:8px;">1st tier →</span>
+          🖥️ User Interface
+          <small>Vistas renderizadas, CLI</small>
+        </div>
+        <div class="cake-arrow">↓</div>
+        <div class="cake-layer l-pres">
+          Presentation
+          <small>Views, ViewModels, Controllers</small>
+        </div>
+        <div class="cake-arrow">↓</div>
+        <div class="cake-layer l-app">
+          <span class="cake-label" style="top:8px;">2nd tier →</span>
+          Application
+          <small>App Controllers, Services, Events</small>
+        </div>
+        <div class="cake-arrow">↓</div>
+        <div class="cake-layer l-domain">
+          Domain Model
+          <small>Entities, Value Objects, Domain Events</small>
+        </div>
+        <div class="cake-arrow">↓</div>
+        <div class="cake-layer l-persist">
+          Persistence
+          <small>Repositories, Query Objects, ORM</small>
+        </div>
+        <div class="cake-arrow">↓</div>
+        <div class="cake-layer l-data">
+          <span class="cake-label" style="top:8px;">3rd tier →</span>
+          Data
+          <small>Database Server, Search, 3rd party API</small>
+        </div>
+        <div class="infra-bar">Infrastructure · Framework · Logging</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- QUÉ ES -->
+<section id="que-es">
+  <div class="reveal">
+    <div class="section-tag">01 — Fundamentos</div>
+    <h2 class="section-title">¿Qué es la Arquitectura en Capas?</h2>
+    <p class="section-desc">
+      Es un patrón de diseño ampliamente utilizado que divide un sistema en varias capas o niveles, donde cada capa tiene una responsabilidad específica y se comunica con las capas adyacentes de manera bien definida. Cada capa actúa como un componente independiente que realiza una parte del procesamiento total.
+    </p>
+  </div>
+
+  <div class="concept-grid reveal">
+    <div class="concept-card card-layers">
+      <div class="card-icon">📚</div>
+      <h3>Capas</h3>
+      <p>Cada capa es como un elemento en una receta: la base, el relleno y la cobertura. Cuando se ensamblan, crean una experiencia completa. La distribución jerárquica permite una separación efectiva de responsabilidades.</p>
+    </div>
+    <div class="concept-card card-interfaces">
+      <div class="card-icon">🔌</div>
+      <h3>Interfaces</h3>
+      <p>Conjuntos de definiciones de métodos y propiedades que proporcionan una forma estandarizada de comunicación entre capas adyacentes. Determinan cómo las capas interactúan y se comunican entre sí.</p>
+    </div>
+    <div class="concept-card card-services">
+      <div class="card-icon">⚙️</div>
+      <h3>Servicios</h3>
+      <p>Unidades lógicas de funcionalidad invocadas a través de interfaces bien definidas. Encapsulan la lógica de negocio haciéndola accesible a otras partes del sistema, ideales para sistemas grandes y complejos.</p>
+    </div>
+    <div class="concept-card card-functions">
+      <div class="card-icon">🧩</div>
+      <h3>Funciones</h3>
+      <p>Unidades lógicas de código para tareas específicas dentro de una capa. Permiten la modularización del código y pueden ser desarrolladas y probadas de forma independiente.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- COMPONENTES -->
+<section id="componentes">
+  <div class="reveal">
+    <div class="section-tag">02 — Las Tres Capas</div>
+    <h2 class="section-title">Componentes de la Arquitectura</h2>
+    <p class="section-desc">
+      Una aplicación web típica se divide en tres capas principales que trabajan en conjunto: presentación, lógica de negocios y acceso a datos.
+    </p>
+  </div>
+
+  <div class="layers-showcase reveal">
+    <div class="layer-card layer-pres">
+      <div class="layer-visual">
+        <div class="layer-num">1</div>
+        <div class="layer-icon">🖥️</div>
+      </div>
+      <div>
+        <h3>Capa de Presentación</h3>
+        <p>La cara visible del sistema donde los usuarios interactúan directamente. Aquí se diseña la interfaz de usuario y se recopilan las entradas. Se centra en la presentación y la interacción, transmitiendo los datos ingresados al usuario a la capa de lógica de negocios para su procesamiento.</p>
+        <div class="techs">
+          <span>HTML</span><span>CSS</span><span>JavaScript</span><span>React</span><span>Angular</span><span>Templates</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-card layer-biz">
+      <div class="layer-visual">
+        <div class="layer-num">2</div>
+        <div class="layer-icon">⚡</div>
+      </div>
+      <div>
+        <h3>Capa de Lógica de Negocios</h3>
+        <p>Contiene las reglas y la lógica subyacente de la aplicación. Aquí se toman decisiones basadas en la información proporcionada por la capa de presentación. También denominada Lógica de Dominio, involucra cálculos, validaciones y controla la ejecución de la capa de acceso a datos y servicios externos.</p>
+        <div class="techs">
+          <span>Controladores</span><span>Servicios</span><span>Validaciones</span><span>Reglas</span><span>Middleware</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-card layer-dat">
+      <div class="layer-visual">
+        <div class="layer-num">3</div>
+        <div class="layer-icon">🗄️</div>
+      </div>
+      <div>
+        <h3>Capa de Acceso a Datos</h3>
+        <p>Maneja la recuperación y el almacenamiento de información en la base de datos. Cuando la capa de lógica de negocios necesita acceder a datos específicos, se comunica con esta capa. Es responsable de garantizar que los datos se almacenen de manera segura y se recuperen eficientemente.</p>
+        <div class="techs">
+          <span>PostgreSQL</span><span>MongoDB</span><span>ORM</span><span>Repositories</span><span>Queries</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ANIMACIÓN -->
+<section id="animacion">
+  <div class="reveal">
+    <div class="section-tag">03 — Visualización Interactiva</div>
+    <h2 class="section-title">¿Cómo Funciona la Arquitectura en Capas?</h2>
+    <p class="section-desc">Observa paso a paso cómo fluye una solicitud del usuario a través de las tres capas del sistema.</p>
+  </div>
+
+  <!-- Animation 1: Basic Flow -->
+  <div class="anim-wrapper reveal">
+    <div class="anim-area">
+      <div class="anim-stack" id="animStack">
+        <div class="anim-layer al-pres" id="al-pres">
+          <span class="layer-dot"></span>
+          Capa de Presentación
+          <small>UI / Frontend</small>
+        </div>
+
+        <div class="anim-arrow" id="arrow-1">
+          <div class="arrow-line"></div>
+        </div>
+
+        <div class="anim-layer al-biz" id="al-biz">
+          <span class="layer-dot"></span>
+          Capa de Lógica de Negocios
+          <small>Reglas / Servicios</small>
+        </div>
+
+        <div class="anim-arrow" id="arrow-2">
+          <div class="arrow-line"></div>
+        </div>
+
+        <div class="anim-layer al-data" id="al-data">
+          <span class="layer-dot"></span>
+          Capa de Acceso a Datos
+          <small>Base de Datos</small>
+        </div>
+      </div>
+
+      <div class="anim-controls" id="animControls">
+        <button class="step-btn active" data-step="0">Inicio</button>
+        <button class="step-btn" data-step="1">Paso 1</button>
+        <button class="step-btn" data-step="2">Paso 2</button>
+        <button class="step-btn" data-step="3">Paso 3</button>
+        <button class="step-btn" data-step="4">Paso 4</button>
+        <button class="step-btn" data-step="5">Paso 5</button>
+        <button class="step-btn" data-step="6">▶ Auto</button>
+      </div>
+
+      <div class="anim-description" id="animDesc">
+        <p>Haz clic en cada paso para ver cómo fluye una solicitud. <strong>Ejemplo:</strong> un usuario agrega un producto al carrito en una tienda online.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animation 2: E-Commerce Flow -->
+  <div class="flow-anim reveal">
+    <h3>🛒 Ejemplo: Compra en E-Commerce</h3>
+    <p class="flow-subtitle">Visualiza cómo cada capa participa cuando un usuario finaliza una compra</p>
+
+    <div class="flow-timeline" id="flowTimeline">
+      <div class="flow-step fs-user" id="fs-0">
+        <div class="step-circle">👤</div>
+        <h4>Usuario</h4>
+        <p>Hace clic en "Comprar"</p>
+      </div>
+      <div class="flow-connector" id="fc-0">→</div>
+      <div class="flow-step fs-pres" id="fs-1">
+        <div class="step-circle">🖥️</div>
+        <h4>Presentación</h4>
+        <p>Captura datos del formulario</p>
+      </div>
+      <div class="flow-connector" id="fc-1">→</div>
+      <div class="flow-step fs-biz" id="fs-2">
+        <div class="step-circle">⚡</div>
+        <h4>Lógica de Negocio</h4>
+        <p>Valida stock y calcula total</p>
+      </div>
+      <div class="flow-connector" id="fc-2">→</div>
+      <div class="flow-step fs-data" id="fs-3">
+        <div class="step-circle">🗄️</div>
+        <h4>Acceso a Datos</h4>
+        <p>Guarda la orden en la BD</p>
+      </div>
+      <div class="flow-connector" id="fc-3">→</div>
+      <div class="flow-step fs-biz" id="fs-4">
+        <div class="step-circle">✅</div>
+        <h4>Respuesta</h4>
+        <p>Confirma compra exitosa</p>
+      </div>
+      <div class="flow-connector" id="fc-4">→</div>
+      <div class="flow-step fs-user" id="fs-5">
+        <div class="step-circle">🎉</div>
+        <h4>Usuario</h4>
+        <p>Ve confirmación en pantalla</p>
+      </div>
+    </div>
+
+    <div class="flow-controls">
+      <button class="flow-play-btn" id="flowPlayBtn" onclick="toggleFlowAnim()">▶ Reproducir animación</button>
+    </div>
+
+    <div class="flow-desc-box" id="flowDescBox">
+      <p>Presiona "Reproducir" para ver el flujo completo de una compra a través de las capas.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- NIVELES VS CAPAS -->
+<section id="niveles">
+  <div class="reveal">
+    <div class="section-tag">04 — Niveles vs. Capas</div>
+    <h2 class="section-title">¿Niveles y capas son lo mismo?</h2>
+    <p class="section-desc">
+      No. Las <strong>capas</strong> son divisiones lógicas del software, mientras que los <strong>niveles (tiers)</strong> corresponden a la distribución física donde residen esas capas.
+    </p>
+  </div>
+
+  <div class="levels-section reveal">
+    <div class="level-box">
+      <h3>3 Capas, 1 Nivel</h3>
+      <div class="level-diagram">
+        <div class="server-box">
+          <div class="server-label">🖥️ 1 Servidor</div>
+          <div class="mini-layer ml-pres">Presentación</div>
+          <div class="mini-layer ml-biz">Lógica de Negocio</div>
+          <div class="mini-layer ml-data">Acceso a Datos</div>
+        </div>
+      </div>
+      <p>Las tres capas lógicas residen en un solo ordenador o servidor. Común en desarrollo local o aplicaciones pequeñas.</p>
+      <div class="level-label">Un solo tier físico</div>
+    </div>
+
+    <div class="level-box">
+      <h3>3 Capas, 2 Niveles</h3>
+      <div class="level-diagram">
+        <div class="server-box">
+          <div class="server-label">🖥️ Servidor 1</div>
+          <div class="mini-layer ml-pres">Presentación</div>
+          <div class="mini-layer ml-biz">Lógica de Negocio</div>
+        </div>
+        <div style="display:flex;align-items:center;color:var(--text-light);font-size:1.5rem;">⟷</div>
+        <div class="server-box">
+          <div class="server-label">🗄️ Servidor 2</div>
+          <div class="mini-layer ml-biz">Lógica de Negocio</div>
+          <div class="mini-layer ml-data">Acceso a Datos</div>
+        </div>
+      </div>
+      <p>Las capas se distribuyen en dos máquinas físicas. La lógica puede estar en ambos lados del límite.</p>
+      <div class="level-label">Dos tiers físicos</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- VENTAJAS Y DESVENTAJAS -->
+<section id="ventajas">
+  <div class="reveal">
+    <div class="section-tag">05 — Evaluación</div>
+    <h2 class="section-title">Ventajas y Desventajas</h2>
+    <p class="section-desc">Conocer ambos lados te permite tomar decisiones informadas sobre cuándo usar este patrón.</p>
+  </div>
+
+  <div class="proscons reveal">
+    <div class="pc-col pros">
+      <h3>✅ Ventajas</h3>
+      <div class="pc-card">
+        <h4>Modularidad y Flexibilidad</h4>
+        <p>Cada capa funciona como unidad independiente, facilitando agregar, modificar o eliminar capas según sea necesario.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Mantenibilidad Simplificada</h4>
+        <p>Si surge un problema en una capa, puedes abordarlo sin alterar las demás, reduciendo el riesgo de nuevos errores.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Mejora de la Escalabilidad</h4>
+        <p>Puedes escalar cada capa de manera independiente si la demanda aumenta, sin afectar las otras capas.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Alta Cohesión y Bajo Acoplamiento</h4>
+        <p>Las capas inferiores no dependen de las superiores (fácil reutilización) y la comunicación se basa en abstracciones.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Excelente para Pruebas</h4>
+        <p>Permite conmutar entre diferentes implementaciones de interfaces (mock, servicios reales) para una política robusta de testing.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Reduce Impacto de Cambios</h4>
+        <p>Al cambiar el mecanismo de persistencia, por ejemplo, las capas que lo consumen no necesitan modificarse.</p>
+      </div>
+    </div>
+
+    <div class="pc-col cons">
+      <h3>⚠️ Desventajas</h3>
+      <div class="pc-card">
+        <h4>Complejidad Adicional</h4>
+        <p>Aumenta la complejidad del sistema debido a la necesidad de interfaces y comunicación entre las capas.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Más Tiempo de Desarrollo</h4>
+        <p>Requiere más tiempo y esfuerzo por la necesidad de diseñar, desarrollar y probar cada capa por separado.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Mayor Consumo de Recursos</h4>
+        <p>Aumenta el uso de memoria y CPU debido a la comunicación entre capas.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Costos Elevados</h4>
+        <p>Eleva los costos del desarrollo debido a la necesidad de diseñar y desarrollar varias capas separadas.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Posible Pérdida de Rendimiento</h4>
+        <p>La comunicación entre capas puede disminuir el rendimiento, aunque con buena implementación se mitiga considerablemente.</p>
+      </div>
+      <div class="pc-card">
+        <h4>Cuellos de Botella</h4>
+        <p>Si una capa se sobrecarga, puede afectar el rendimiento general del sistema completo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- COMPARACIÓN -->
+<section id="comparacion">
+  <div class="reveal">
+    <div class="section-tag">06 — Comparación</div>
+    <h2 class="section-title">Comparación con Otros Patrones</h2>
+    <p class="section-desc">Entiende las diferencias clave entre la arquitectura en capas y otros enfoques populares.</p>
+  </div>
+
+  <table class="comparison-table reveal">
+    <thead>
+      <tr>
+        <th>Característica</th>
+        <th>Monolítica</th>
+        <th>En Capas</th>
+        <th>Microservicios</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Estructura</strong></td>
+        <td>Todo integrado en una sola unidad</td>
+        <td>Dividida en capas jerárquicas</td>
+        <td>Servicios independientes y autónomos</td>
+      </tr>
+      <tr>
+        <td><strong>Escalabilidad</strong></td>
+        <td>Escala todo junto</td>
+        <td>Escala por capa</td>
+        <td>Escala por servicio individual</td>
+      </tr>
+      <tr>
+        <td><strong>Mantenimiento</strong></td>
+        <td>Complejo a medida que crece</td>
+        <td>Más sencillo por separación</td>
+        <td>Independiente por servicio</td>
+      </tr>
+      <tr>
+        <td><strong>Despliegue</strong></td>
+        <td>Despliegue completo</td>
+        <td>Puede separarse en tiers</td>
+        <td>Despliegue independiente</td>
+      </tr>
+      <tr>
+        <td><strong>Complejidad</strong></td>
+        <td>Baja al inicio, alta al escalar</td>
+        <td>Moderada</td>
+        <td>Alta desde el inicio</td>
+      </tr>
+      <tr>
+        <td><strong>Ideal para</strong></td>
+        <td>Prototipos, apps muy pequeñas</td>
+        <td>Aplicaciones medianas a grandes</td>
+        <td>Sistemas distribuidos a gran escala</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="divider"></div>
+
+<!-- CASOS DE ÉXITO -->
+<section id="casos">
+  <div class="reveal">
+    <div class="section-tag">07 — Casos Reales</div>
+    <h2 class="section-title">Empresas que usan Arquitectura en Capas</h2>
+  </div>
+
+  <div class="cases-grid reveal">
+    <div class="case-card">
+      <div class="case-icon">🎬</div>
+      <h3>Netflix — Streaming</h3>
+      <p>La capa de presentación permite navegar el catálogo, la lógica de negocios gestiona reproducción y recomendaciones, y la capa de datos almacena perfiles y preferencias.</p>
+      <div class="case-layers">
+        <span class="ml-pres">Catálogo UI</span>
+        <span class="ml-biz">Recomendaciones</span>
+        <span class="ml-data">Perfiles & Prefs</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">📦</div>
+      <h3>Amazon — E-Commerce</h3>
+      <p>Los usuarios buscan productos y realizan pedidos (presentación), se procesan órdenes (lógica de negocios), y se almacena información de productos y clientes (datos).</p>
+      <div class="case-layers">
+        <span class="ml-pres">Búsqueda & Carrito</span>
+        <span class="ml-biz">Procesamiento</span>
+        <span class="ml-data">Inventario</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">💬</div>
+      <h3>Redes Sociales</h3>
+      <p>La interfaz muestra el feed y perfiles, la lógica valida solicitudes de amistad y contenido, y la capa de datos almacena publicaciones, fotos y conexiones.</p>
+      <div class="case-layers">
+        <span class="ml-pres">Feed & Perfil</span>
+        <span class="ml-biz">Validaciones</span>
+        <span class="ml-data">Posts & Users</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">🏦</div>
+      <h3>Banca Digital</h3>
+      <p>Interfaz de usuario para consultas y transferencias, lógica para validar transacciones y límites, y capa de datos para registros financieros seguros.</p>
+      <div class="case-layers">
+        <span class="ml-pres">Home Banking</span>
+        <span class="ml-biz">Autorizaciones</span>
+        <span class="ml-data">Transacciones</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CÓMO DISEÑAR -->
+<section id="diseño">
+  <div class="reveal">
+    <div class="section-tag">08 — Guía Práctica</div>
+    <h2 class="section-title">Cómo Diseñar tu Propia Arquitectura</h2>
+    <p class="section-desc">Sigue estos pasos para implementar una arquitectura en capas efectiva en tu próximo proyecto.</p>
+  </div>
+
+  <div class="steps-grid reveal">
+    <div class="design-step">
+      <div class="step-num"></div>
+      <div>
+        <h4>Identificar Requisitos y Funcionalidades</h4>
+        <p>Antes de diseñar, comprende qué debe hacer el sistema. Define funcionalidades y determina qué capas serán necesarias para lograrlo.</p>
+      </div>
+    </div>
+    <div class="design-step">
+      <div class="step-num"></div>
+      <div>
+        <h4>Definir las Capas y sus Interacciones</h4>
+        <p>Define las capas necesarias y cómo se comunicarán entre sí. Asegúrate de que las interfaces entre capas estén bien definidas para evitar confusiones.</p>
+      </div>
+    </div>
+    <div class="design-step">
+      <div class="step-num"></div>
+      <div>
+        <h4>Seleccionar Tecnologías Adecuadas</h4>
+        <p>Cada capa puede construirse con diferentes tecnologías: HTML/CSS/JS para presentación, Node.js o Python para lógica, PostgreSQL para datos.</p>
+      </div>
+    </div>
+    <div class="design-step">
+      <div class="step-num"></div>
+      <div>
+        <h4>Establecer Reglas de Comunicación</h4>
+        <p>Define protocolos claros de cómo se intercambian datos entre capas y cómo se manejan los errores en cada una.</p>
+      </div>
+    </div>
+    <div class="design-step">
+      <div class="step-num"></div>
+      <div>
+        <h4>Implementar y Probar por Capa</h4>
+        <p>Desarrolla cada capa de forma independiente con pruebas unitarias. Usa mocks para simular las capas adyacentes durante el testing.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="reveal">
+    <div class="section-tag">09 — Preguntas Frecuentes</div>
+    <h2 class="section-title">FAQ</h2>
+  </div>
+
+  <div class="faq-list reveal">
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>¿Cuál es la diferencia principal entre arquitectura monolítica y en capas?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p>En la monolítica todo el sistema está integrado en una sola unidad, mientras que la arquitectura en capas divide el sistema en componentes independientes con responsabilidades específicas, facilitando el mantenimiento y la escalabilidad.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>¿Por qué la modularidad es una ventaja clave?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p>Permite a los desarrolladores trabajar en partes específicas del sistema sin afectar las demás. Esto agiliza el desarrollo y facilita las actualizaciones y correcciones.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>¿Las capas siempre tienen que estar en servidores separados?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p>No necesariamente. Las capas pueden coexistir en el mismo servidor o sistema (1 nivel), o distribuirse en múltiples servidores (2 o más niveles). Lo importante es que sus responsabilidades estén claramente definidas.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>¿Qué sucede si una capa falla?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p>Si una capa presenta un problema, puede afectar el funcionamiento general. Por eso es importante realizar pruebas exhaustivas y tener estrategias de manejo de errores. La separación facilita aislar y resolver el problema.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>¿Puede una pequeña empresa usar arquitectura en capas?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p>Sí. Su modularidad y facilidad de mantenimiento son valiosas independientemente del tamaño de la empresa. Incluso proyectos pequeños se benefician de una separación clara de responsabilidades.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>¿Cuál es la diferencia entre capas y microservicios?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p>Ambos promueven la modularidad, pero difieren en cómo dividen las responsabilidades. En microservicios, cada servicio es una unidad funcional completa. En capas, las capas individuales se combinan para formar una aplicación completa con separación horizontal.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">Arquitectura en Capas</div>
+  <p>Guía educativa interactiva · Patrón de diseño de software</p>
+  <p style="margin-top:0.5rem;font-size:0.75rem;color:var(--text-light);">Creado con fines educativos · 2026</p>
+</footer>
+
+<script>
+// === SCROLL REVEAL ===
+const revealEls = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+revealEls.forEach(el => obs.observe(el));
+
+// === NAV CLOSE ===
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => document.querySelector('.nav-links').classList.remove('open'));
+});
+
+// === ANIMATION 1: Layer Flow ===
+const animSteps = [
+  {
+    active: [],
+    arrows: [],
+    text: 'Haz clic en cada paso para ver cómo fluye una solicitud. <strong>Ejemplo:</strong> un usuario agrega un producto al carrito en una tienda online.'
+  },
+  {
+    active: ['al-pres'],
+    arrows: [],
+    text: '<strong>👤 Interacción del usuario:</strong> El usuario navega la tienda, selecciona una laptop y hace clic en <span class="hl-pres">"Agregar al carrito"</span>. La capa de presentación captura esta acción.'
+  },
+  {
+    active: ['al-pres', 'al-biz'],
+    arrows: ['arrow-1'],
+    text: '<strong>↓ Presentación → Negocio:</strong> La <span class="hl-pres">capa de presentación</span> envía la solicitud a la <span class="hl-biz">capa de lógica de negocios</span>. Esta verifica que el producto esté disponible, calcula el precio con descuentos y valida la sesión del usuario.'
+  },
+  {
+    active: ['al-biz', 'al-data'],
+    arrows: ['arrow-2'],
+    text: '<strong>↓ Negocio → Datos:</strong> La <span class="hl-biz">capa de negocios</span> solicita a la <span class="hl-data">capa de datos</span> consultar el stock actual: <code>SELECT stock FROM products WHERE id = 42</code> y luego inserta el ítem en el carrito.'
+  },
+  {
+    active: ['al-data', 'al-biz'],
+    arrows: ['arrow-2'],
+    text: '<strong>↑ Datos → Negocio:</strong> La <span class="hl-data">base de datos</span> confirma: stock = 15 unidades. Se insertó el ítem en la tabla <code>cart_items</code>. La <span class="hl-biz">capa de negocios</span> recibe la confirmación.'
+  },
+  {
+    active: ['al-pres', 'al-biz'],
+    arrows: ['arrow-1'],
+    text: '<strong>↑ Negocio → Presentación → Usuario:</strong> La <span class="hl-biz">lógica de negocios</span> envía la respuesta exitosa a la <span class="hl-pres">capa de presentación</span>, que actualiza la interfaz mostrando "Producto agregado al carrito ✅" con el nuevo total.'
+  }
+];
+
+let currentAnimStep = 0;
+let autoAnimInterval = null;
+
+function applyAnimStep(idx) {
+  const step = animSteps[idx];
+
+  // Buttons
+  document.querySelectorAll('#animControls .step-btn').forEach((b, i) => {
+    if (i < 6) b.classList.toggle('active', i === idx);
+  });
+
+  // Layers
+  document.querySelectorAll('.anim-layer').forEach(l => l.classList.remove('active'));
+  step.active.forEach(id => document.getElementById(id)?.classList.add('active'));
+
+  // Arrows
+  document.querySelectorAll('.anim-arrow').forEach(a => a.classList.remove('arrow-active'));
+  step.arrows.forEach(id => document.getElementById(id)?.classList.add('arrow-active'));
+
+  // Description
+  document.getElementById('animDesc').innerHTML = `<p>${step.text}</p>`;
+}
+
+document.querySelectorAll('#animControls .step-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const s = +btn.dataset.step;
+    if (s === 6) {
+      if (autoAnimInterval) {
+        clearInterval(autoAnimInterval);
+        autoAnimInterval = null;
+        btn.textContent = '▶ Auto';
+        btn.classList.remove('active');
+        return;
+      }
+      currentAnimStep = 0;
+      applyAnimStep(0);
+      autoAnimInterval = setInterval(() => {
+        currentAnimStep = (currentAnimStep + 1) % 6;
+        applyAnimStep(currentAnimStep);
+      }, 2800);
+      btn.textContent = '⏹ Parar';
+      btn.classList.add('active');
+      return;
+    }
+    if (autoAnimInterval) {
+      clearInterval(autoAnimInterval);
+      autoAnimInterval = null;
+      document.querySelector('#animControls .step-btn[data-step="6"]').textContent = '▶ Auto';
+      document.querySelector('#animControls .step-btn[data-step="6"]').classList.remove('active');
+    }
+    currentAnimStep = s;
+    applyAnimStep(s);
+  });
+});
+
+// === ANIMATION 2: E-Commerce Flow ===
+const flowDescs = [
+  'El usuario navega la tienda y decide comprar una laptop. Hace clic en "Comprar ahora".',
+  'La capa de presentación captura los datos del formulario: dirección, método de pago y detalles del pedido.',
+  'La lógica de negocios valida el stock disponible, calcula el precio total con impuestos y aplica descuentos.',
+  'La capa de datos ejecuta INSERT INTO orders (...) y actualiza el inventario en la base de datos PostgreSQL.',
+  'La lógica de negocio genera la confirmación del pedido con número de seguimiento y envía notificación.',
+  '¡Compra exitosa! El usuario ve en pantalla su confirmación con el resumen del pedido y fecha de entrega.'
+];
+
+let flowStep = -1;
+let flowInterval = null;
+
+function applyFlowStep(idx) {
+  // Activate current and all previous steps
+  for (let i = 0; i <= 5; i++) {
+    const el = document.getElementById('fs-' + i);
+    el?.classList.toggle('active', i <= idx);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const el = document.getElementById('fc-' + i);
+    el?.classList.toggle('active', i < idx);
+  }
+  document.getElementById('flowDescBox').innerHTML = `<p>${flowDescs[idx]}</p>`;
+}
+
+function toggleFlowAnim() {
+  const btn = document.getElementById('flowPlayBtn');
+  if (flowInterval) {
+    clearInterval(flowInterval);
+    flowInterval = null;
+    btn.textContent = '▶ Reproducir animación';
+    btn.classList.remove('playing');
+    return;
+  }
+
+  flowStep = -1;
+  // Reset all
+  for (let i = 0; i <= 5; i++) document.getElementById('fs-' + i)?.classList.remove('active');
+  for (let i = 0; i <= 4; i++) document.getElementById('fc-' + i)?.classList.remove('active');
+
+  btn.textContent = '⏹ Detener';
+  btn.classList.add('playing');
+
+  flowInterval = setInterval(() => {
+    flowStep++;
+    if (flowStep > 5) {
+      flowStep = 0;
+      for (let i = 0; i <= 5; i++) document.getElementById('fs-' + i)?.classList.remove('active');
+      for (let i = 0; i <= 4; i++) document.getElementById('fc-' + i)?.classList.remove('active');
+    }
+    applyFlowStep(flowStep);
+  }, 1500);
+}
+</script>
+
+</body>
+</html>

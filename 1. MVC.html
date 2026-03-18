@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVC — Modelo Vista Controlador</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --model: #ff6b35;
+  --view: #00d4aa;
+  --controller: #7c5cfc;
+  --text: #e8e6e3;
+  --text-dim: #8a8a9a;
+  --accent: #ff6b35;
+  --border: #2a2a3a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--controller);
+  color: white;
+}
+
+/* === NAVIGATION === */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10,10,15,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+}
+
+nav .nav-inner {
+  max-width: 1200px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px;
+}
+
+nav .logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.5rem;
+  background: linear-gradient(135deg, var(--model), var(--controller));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+nav .nav-links { display: flex; gap: 2rem; list-style: none; }
+nav .nav-links a {
+  color: var(--text-dim); text-decoration: none;
+  font-size: 0.85rem; font-weight: 500;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  transition: color 0.3s;
+}
+nav .nav-links a:hover { color: var(--text); }
+
+.hamburger { display: none; background: none; border: none; color: var(--text); font-size: 1.5rem; cursor: pointer; }
+
+/* === HERO === */
+.hero {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  padding: 6rem 2rem 4rem;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 600px 400px at 30% 50%, rgba(255,107,53,0.08), transparent),
+    radial-gradient(ellipse 600px 400px at 70% 50%, rgba(124,92,252,0.08), transparent),
+    radial-gradient(ellipse 400px 300px at 50% 80%, rgba(0,212,170,0.06), transparent);
+}
+
+.hero-content {
+  text-align: center;
+  position: relative; z-index: 1;
+  max-width: 900px;
+}
+
+.hero-badge {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--view);
+  border: 1px solid rgba(0,212,170,0.3);
+  padding: 0.4rem 1.2rem;
+  border-radius: 100px;
+  margin-bottom: 2rem;
+  animation: fadeInUp 0.8s ease both;
+}
+
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(3rem, 8vw, 6rem);
+  line-height: 1.05;
+  margin-bottom: 1.5rem;
+  animation: fadeInUp 0.8s 0.15s ease both;
+}
+
+.hero h1 .m { color: var(--model); }
+.hero h1 .v { color: var(--view); }
+.hero h1 .c { color: var(--controller); }
+
+.hero p {
+  font-size: 1.15rem;
+  color: var(--text-dim);
+  max-width: 600px; margin: 0 auto 2.5rem;
+  animation: fadeInUp 0.8s 0.3s ease both;
+}
+
+.hero-cta {
+  display: inline-flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+  animation: fadeInUp 0.8s 0.45s ease both;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.85rem 2rem;
+  border-radius: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: all 0.3s;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--model), var(--controller));
+  color: white;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,92,252,0.3); }
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-outline:hover { border-color: var(--view); color: var(--view); }
+
+/* === SECTIONS === */
+section {
+  padding: 6rem 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
+.section-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin-bottom: 1.5rem;
+}
+
+.section-desc {
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  max-width: 700px;
+  margin-bottom: 3rem;
+}
+
+/* === WHAT IS MVC === */
+.mvc-pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.pillar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2.5rem 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.4s, border-color 0.4s;
+}
+
+.pillar:hover {
+  transform: translateY(-4px);
+}
+
+.pillar.model { border-top: 3px solid var(--model); }
+.pillar.model:hover { border-color: var(--model); }
+.pillar.view { border-top: 3px solid var(--view); }
+.pillar.view:hover { border-color: var(--view); }
+.pillar.controller { border-top: 3px solid var(--controller); }
+.pillar.controller:hover { border-color: var(--controller); }
+
+.pillar-icon {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.pillar.model .pillar-icon { background: rgba(255,107,53,0.12); color: var(--model); }
+.pillar.view .pillar-icon { background: rgba(0,212,170,0.12); color: var(--view); }
+.pillar.controller .pillar-icon { background: rgba(124,92,252,0.12); color: var(--controller); }
+
+.pillar h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.pillar.model h3 { color: var(--model); }
+.pillar.view h3 { color: var(--view); }
+.pillar.controller h3 { color: var(--controller); }
+
+.pillar p {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.pillar .tech-tags {
+  display: flex; flex-wrap: wrap; gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.pillar .tech-tags span {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.05);
+  color: var(--text-dim);
+}
+
+/* === IMPORTANCE === */
+.importance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.imp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.imp-card:hover {
+  border-color: var(--controller);
+  transform: translateY(-2px);
+}
+
+.imp-card .num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 2.5rem;
+  background: linear-gradient(135deg, var(--model), var(--controller));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  line-height: 1;
+  margin-bottom: 1rem;
+}
+
+.imp-card h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.imp-card p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+/* === ANIMATION SECTION === */
+.animation-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3rem 2rem;
+  margin-top: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.anim-canvas {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  position: relative;
+  min-height: 420px;
+}
+
+/* MVC Flow Nodes */
+.flow-node {
+  position: absolute;
+  width: 180px;
+  padding: 1.5rem;
+  border-radius: 14px;
+  text-align: center;
+  z-index: 2;
+  transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.flow-node.user-node {
+  top: 10px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+}
+
+.flow-node.controller-node {
+  top: 140px; left: 50%; transform: translateX(-50%);
+  background: rgba(124,92,252,0.1);
+  border: 1px solid rgba(124,92,252,0.3);
+}
+
+.flow-node.model-node {
+  top: 290px; left: 15%; transform: translateX(-50%);
+  background: rgba(255,107,53,0.1);
+  border: 1px solid rgba(255,107,53,0.3);
+}
+
+.flow-node.view-node {
+  top: 290px; left: 85%; transform: translateX(-50%);
+  background: rgba(0,212,170,0.1);
+  border: 1px solid rgba(0,212,170,0.3);
+}
+
+.flow-node .node-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+.flow-node .node-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.flow-node.user-node .node-label { color: var(--text); }
+.flow-node.controller-node .node-label { color: var(--controller); }
+.flow-node.model-node .node-label { color: var(--model); }
+.flow-node.view-node .node-label { color: var(--view); }
+
+/* Animated Arrows */
+.flow-arrows {
+  position: absolute; inset: 0;
+  z-index: 1;
+}
+
+.flow-arrows svg {
+  width: 100%; height: 100%;
+  position: absolute; top: 0; left: 0;
+}
+
+.arrow-path {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 8 4;
+  opacity: 0.3;
+}
+
+.arrow-path.active {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  animation: dashFlow 1.5s linear infinite;
+}
+
+@keyframes dashFlow {
+  to { stroke-dashoffset: -24; }
+}
+
+.arrow-path.user-ctrl { stroke: var(--controller); }
+.arrow-path.ctrl-model { stroke: var(--model); }
+.arrow-path.model-ctrl { stroke: var(--model); }
+.arrow-path.ctrl-view { stroke: var(--view); }
+.arrow-path.view-user { stroke: var(--view); }
+
+/* Animation Controls */
+.anim-controls {
+  display: flex; justify-content: center; gap: 0.75rem;
+  margin-top: 2rem; flex-wrap: wrap;
+}
+
+.anim-step-btn {
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-dim);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.anim-step-btn:hover { border-color: var(--controller); color: var(--text); }
+.anim-step-btn.active {
+  background: var(--controller);
+  border-color: var(--controller);
+  color: white;
+}
+
+.step-description {
+  text-align: center;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--surface2);
+  border-radius: 10px;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-description p {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  max-width: 600px;
+}
+
+.step-description .highlight-m { color: var(--model); font-weight: 600; }
+.step-description .highlight-v { color: var(--view); font-weight: 600; }
+.step-description .highlight-c { color: var(--controller); font-weight: 600; }
+
+/* Active node glow */
+.flow-node.glow-model { box-shadow: 0 0 30px rgba(255,107,53,0.3); border-color: var(--model) !important; }
+.flow-node.glow-view { box-shadow: 0 0 30px rgba(0,212,170,0.3); border-color: var(--view) !important; }
+.flow-node.glow-controller { box-shadow: 0 0 30px rgba(124,92,252,0.3); border-color: var(--controller) !important; }
+.flow-node.glow-user { box-shadow: 0 0 30px rgba(255,255,255,0.1); border-color: var(--text-dim) !important; }
+
+/* === PROS / CONS === */
+.proscons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.proscons-col h3 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+
+.proscons-col.pros h3 { color: var(--view); }
+.proscons-col.cons h3 { color: var(--model); }
+
+.pc-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  transition: all 0.3s;
+  border-left: 3px solid transparent;
+}
+
+.pros .pc-item { border-left-color: var(--view); }
+.cons .pc-item { border-left-color: var(--model); }
+
+.pc-item:hover { transform: translateX(4px); }
+
+.pc-item h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.pc-item p {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+/* === EXAMPLES === */
+.examples-tabs {
+  display: flex; gap: 0.5rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 0.6rem 1.4rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.tab-btn:hover { border-color: var(--controller); color: var(--text); }
+.tab-btn.active {
+  background: var(--controller);
+  border-color: var(--controller);
+  color: white;
+}
+
+.example-panel {
+  display: none;
+  animation: fadeIn 0.4s ease;
+}
+
+.example-panel.active { display: block; }
+
+.code-block {
+  background: #0d0d14;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-header .file-name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.code-header .lang-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+
+.lang-html { background: rgba(255,107,53,0.15); color: var(--model); }
+.lang-css { background: rgba(0,212,170,0.15); color: var(--view); }
+.lang-js { background: rgba(124,92,252,0.15); color: var(--controller); }
+.lang-sql { background: rgba(255,200,50,0.15); color: #ffc832; }
+
+.code-body {
+  padding: 1.25rem;
+  overflow-x: auto;
+}
+
+.code-body pre {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+
+.code-body .kw { color: var(--controller); }
+.code-body .str { color: var(--view); }
+.code-body .fn { color: var(--model); }
+.code-body .cm { color: #555; font-style: italic; }
+.code-body .tag { color: var(--model); }
+.code-body .attr { color: var(--controller); }
+.code-body .val { color: var(--view); }
+
+/* === EXERCISE === */
+.exercise-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.exercise-box::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--model), var(--view), var(--controller));
+}
+
+.exercise-steps {
+  counter-reset: step;
+}
+
+.exercise-step {
+  display: flex; gap: 1.5rem;
+  margin-bottom: 2rem;
+  align-items: flex-start;
+}
+
+.exercise-step::before {
+  counter-increment: step;
+  content: counter(step);
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--model), var(--controller));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.exercise-step h4 {
+  font-size: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.exercise-step p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+/* === FRAMEWORKS === */
+.frameworks-row {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+
+.fw-chip {
+  display: flex; align-items: center; gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  transition: all 0.3s;
+  flex: 1;
+  min-width: 180px;
+}
+
+.fw-chip:hover { border-color: var(--controller); transform: translateY(-2px); }
+
+.fw-chip .fw-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  background: rgba(124,92,252,0.1);
+}
+
+.fw-chip .fw-info span {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.fw-chip .fw-info small {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+/* === FOOTER === */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 3rem 2rem;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+footer .footer-brand {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.2rem;
+  background: linear-gradient(135deg, var(--model), var(--controller));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 0.5rem;
+}
+
+/* === ANIMATIONS === */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: all 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 768px) {
+  nav .nav-links { display: none; }
+  .hamburger { display: block; }
+  nav .nav-links.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute; top: 64px; left: 0; right: 0;
+    background: var(--bg);
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .proscons-grid { grid-template-columns: 1fr; }
+  .flow-node { width: 130px; padding: 1rem; }
+  .flow-node .node-label { font-size: 0.75rem; }
+  .flow-node.model-node { left: 20%; }
+  .flow-node.view-node { left: 80%; }
+  .anim-canvas { min-height: 380px; }
+}
+
+/* === DIVIDER === */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+</style>
+</head>
+<body>
+
+<!-- NAVIGATION -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">MVC</div>
+    <button class="hamburger" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
+    <ul class="nav-links">
+      <li><a href="#que-es">¿Qué es?</a></li>
+      <li><a href="#importancia">Importancia</a></li>
+      <li><a href="#animacion">Animación</a></li>
+      <li><a href="#ventajas">Ventajas</a></li>
+      <li><a href="#ejemplos">Ejemplos</a></li>
+      <li><a href="#ejercicio">Ejercicio</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Patrón de Arquitectura de Software</div>
+    <h1>
+      <span class="m">Modelo</span>
+      <span class="v">Vista</span>
+      <span class="c">Controlador</span>
+    </h1>
+    <p>Comprende el patrón de diseño que revolucionó el desarrollo de software moderno. Separa la lógica, la interfaz y el control en capas independientes.</p>
+    <div class="hero-cta">
+      <a href="#animacion" class="btn btn-primary">Ver Animación</a>
+      <a href="#ejercicio" class="btn btn-outline">Ir al Ejercicio</a>
+    </div>
+  </div>
+</section>
+
+<!-- QUÉ ES MVC -->
+<section id="que-es">
+  <div class="reveal">
+    <div class="section-label">01 — Fundamentos</div>
+    <h2 class="section-title">¿Qué es el MVC?</h2>
+    <p class="section-desc">
+      El Modelo Vista Controlador es un patrón de arquitectura que divide una aplicación en tres componentes interconectados, permitiendo separar las responsabilidades y hacer el código más mantenible, escalable y reutilizable.
+    </p>
+  </div>
+
+  <div class="mvc-pillars reveal">
+    <div class="pillar model">
+      <div class="pillar-icon">🗄️</div>
+      <h3>Modelo</h3>
+      <p>Gestiona los datos, la lógica de negocio y las reglas de la aplicación. Se comunica con la base de datos y procesa información sin saber cómo será presentada.</p>
+      <div class="tech-tags">
+        <span>Base de datos</span>
+        <span>ORM</span>
+        <span>Validación</span>
+        <span>Lógica de negocio</span>
+      </div>
+    </div>
+    <div class="pillar view">
+      <div class="pillar-icon">🎨</div>
+      <h3>Vista</h3>
+      <p>Es la capa de presentación. Se encarga de mostrar los datos al usuario a través de la interfaz gráfica (HTML, CSS, templates). No procesa lógica, solo presenta.</p>
+      <div class="tech-tags">
+        <span>HTML</span>
+        <span>CSS</span>
+        <span>Templates</span>
+        <span>UI/UX</span>
+      </div>
+    </div>
+    <div class="pillar controller">
+      <div class="pillar-icon">⚡</div>
+      <h3>Controlador</h3>
+      <p>Actúa como intermediario. Recibe las solicitudes del usuario, las procesa invocando al modelo, y selecciona la vista adecuada para devolver la respuesta.</p>
+      <div class="tech-tags">
+        <span>Rutas</span>
+        <span>Middleware</span>
+        <span>Request/Response</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- IMPORTANCIA -->
+<section id="importancia">
+  <div class="reveal">
+    <div class="section-label">02 — ¿Por qué importa?</div>
+    <h2 class="section-title">Importancia del MVC en el Desarrollo</h2>
+    <p class="section-desc">
+      MVC no es solo un patrón, es la base sobre la que se construyen los frameworks más utilizados del mundo. Comprender MVC es comprender la ingeniería de software moderna.
+    </p>
+  </div>
+
+  <div class="importance-grid reveal">
+    <div class="imp-card">
+      <div class="num">01</div>
+      <h4>Mantenibilidad</h4>
+      <p>Al separar responsabilidades, encontrar y corregir errores se vuelve más rápido. Cada capa puede actualizarse sin afectar a las demás.</p>
+    </div>
+    <div class="imp-card">
+      <div class="num">02</div>
+      <h4>Escalabilidad</h4>
+      <p>Agregar nuevas funciones es más sencillo. Se pueden extender modelos, vistas o controladores de forma independiente sin reescribir todo.</p>
+    </div>
+    <div class="imp-card">
+      <div class="num">03</div>
+      <h4>Colaboración</h4>
+      <p>Diseñadores trabajan en las vistas, desarrolladores backend en los modelos, y fullstack en los controladores — todos en paralelo.</p>
+    </div>
+    <div class="imp-card">
+      <div class="num">04</div>
+      <h4>Estándar de la Industria</h4>
+      <p>Laravel, Django, Rails, Spring, Angular y más: todos implementan variaciones de MVC. Aprenderlo te prepara para cualquier framework.</p>
+    </div>
+    <div class="imp-card">
+      <div class="num">05</div>
+      <h4>Testeo Simplificado</h4>
+      <p>La separación permite crear pruebas unitarias para cada capa. Se pueden probar modelos sin necesidad de la interfaz gráfica.</p>
+    </div>
+    <div class="imp-card">
+      <div class="num">06</div>
+      <h4>Reutilización de Código</h4>
+      <p>Componentes creados en un proyecto pueden ser reutilizados en otros. Un modelo de usuario, por ejemplo, puede servir para múltiples aplicaciones.</p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- FRAMEWORKS -->
+<section id="frameworks">
+  <div class="reveal">
+    <div class="section-label">03 — Ecosistema</div>
+    <h2 class="section-title">Frameworks que usan MVC</h2>
+    <p class="section-desc">Los frameworks más populares del desarrollo web implementan MVC o variaciones de este patrón.</p>
+  </div>
+  <div class="frameworks-row reveal">
+    <div class="fw-chip"><div class="fw-icon">🐘</div><div class="fw-info"><span>Laravel</span><small>PHP</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">🐍</div><div class="fw-info"><span>Django</span><small>Python (MTV)</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">💎</div><div class="fw-info"><span>Ruby on Rails</span><small>Ruby</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">🍃</div><div class="fw-info"><span>Spring MVC</span><small>Java</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">🅰️</div><div class="fw-info"><span>Angular</span><small>TypeScript</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">⚛️</div><div class="fw-info"><span>React (MV*)</span><small>JavaScript</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">🟢</div><div class="fw-info"><span>Express.js</span><small>Node.js</small></div></div>
+    <div class="fw-chip"><div class="fw-icon">🌐</div><div class="fw-info"><span>ASP.NET MVC</span><small>C#</small></div></div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ANIMACIÓN -->
+<section id="animacion">
+  <div class="reveal">
+    <div class="section-label">04 — Visualización Interactiva</div>
+    <h2 class="section-title">¿Cómo Funciona el MVC?</h2>
+    <p class="section-desc">Observa paso a paso cómo fluye una petición del usuario a través de las tres capas del patrón MVC.</p>
+  </div>
+
+  <div class="animation-container reveal">
+    <div class="anim-canvas" id="animCanvas">
+      <!-- Arrows SVG -->
+      <div class="flow-arrows">
+        <svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMid meet">
+          <!-- User → Controller -->
+          <path id="arrow1" class="arrow-path user-ctrl" d="M400 70 L400 140" marker-end="url(#arrowC)"/>
+          <!-- Controller → Model -->
+          <path id="arrow2" class="arrow-path ctrl-model" d="M350 200 L180 290" marker-end="url(#arrowM)"/>
+          <!-- Model → Controller -->
+          <path id="arrow3" class="arrow-path model-ctrl" d="M180 290 L350 200" marker-end="url(#arrowC2)"/>
+          <!-- Controller → View -->
+          <path id="arrow4" class="arrow-path ctrl-view" d="M450 200 L620 290" marker-end="url(#arrowV)"/>
+          <!-- View → User -->
+          <path id="arrow5" class="arrow-path view-user" d="M680 290 Q750 180 400 70" marker-end="url(#arrowU)"/>
+          <defs>
+            <marker id="arrowC" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#7c5cfc"/></marker>
+            <marker id="arrowM" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#ff6b35"/></marker>
+            <marker id="arrowC2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#ff6b35"/></marker>
+            <marker id="arrowV" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#00d4aa"/></marker>
+            <marker id="arrowU" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#00d4aa"/></marker>
+          </defs>
+        </svg>
+      </div>
+
+      <!-- Nodes -->
+      <div class="flow-node user-node" id="nodeUser">
+        <div class="node-icon">👤</div>
+        <div class="node-label">Usuario</div>
+      </div>
+      <div class="flow-node controller-node" id="nodeCtrl">
+        <div class="node-icon">⚡</div>
+        <div class="node-label">Controlador</div>
+      </div>
+      <div class="flow-node model-node" id="nodeModel">
+        <div class="node-icon">🗄️</div>
+        <div class="node-label">Modelo</div>
+      </div>
+      <div class="flow-node view-node" id="nodeView">
+        <div class="node-icon">🎨</div>
+        <div class="node-label">Vista</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="anim-controls" id="animControls">
+      <button class="anim-step-btn active" data-step="0">Inicio</button>
+      <button class="anim-step-btn" data-step="1">Paso 1</button>
+      <button class="anim-step-btn" data-step="2">Paso 2</button>
+      <button class="anim-step-btn" data-step="3">Paso 3</button>
+      <button class="anim-step-btn" data-step="4">Paso 4</button>
+      <button class="anim-step-btn" data-step="5">Paso 5</button>
+      <button class="anim-step-btn" data-step="6">▶ Auto</button>
+    </div>
+
+    <div class="step-description" id="stepDesc">
+      <p>Haz clic en cada paso para ver cómo fluye una petición a través del patrón MVC. Ejemplo: un usuario busca un producto en una tienda online.</p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- VENTAJAS Y DESVENTAJAS -->
+<section id="ventajas">
+  <div class="reveal">
+    <div class="section-label">05 — Evaluación</div>
+    <h2 class="section-title">Ventajas y Desventajas</h2>
+    <p class="section-desc">Como todo patrón de diseño, MVC tiene sus fortalezas y sus puntos débiles. Conocerlos te permite tomar decisiones informadas.</p>
+  </div>
+
+  <div class="proscons-grid reveal">
+    <div class="proscons-col pros">
+      <h3>✅ Ventajas</h3>
+      <div class="pc-item">
+        <h4>Separación clara de responsabilidades</h4>
+        <p>Cada capa (modelo, vista, controlador) tiene su función definida, lo que facilita el mantenimiento y la colaboración en equipo.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Código más limpio y escalable</h4>
+        <p>Permite añadir nuevas funcionalidades sin reescribir toda la aplicación. El código crece de forma organizada.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Facilita el trabajo en equipo</h4>
+        <p>Backend y frontend pueden desarrollarse de forma independiente, acelerando proyectos colaborativos.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Reutilización de código</h4>
+        <p>Se pueden crear módulos o componentes reutilizables entre diferentes proyectos sin duplicar esfuerzos.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Alta compatibilidad con frameworks</h4>
+        <p>Es la base de sistemas como React (MV*), Django, Laravel, Ruby on Rails o Angular.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Mejor testeo y depuración</h4>
+        <p>La separación lógica permite aislar errores y probar módulos por separado con pruebas unitarias.</p>
+      </div>
+    </div>
+
+    <div class="proscons-col cons">
+      <h3>⚠️ Desventajas</h3>
+      <div class="pc-item">
+        <h4>Curva de aprendizaje inicial</h4>
+        <p>Comprender la comunicación entre las tres capas puede resultar complejo para principiantes.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Mayor estructura = más archivos</h4>
+        <p>La organización modular implica más ficheros y pasos para implementar funciones simples.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Comunicación entre capas</h4>
+        <p>Si no se diseña correctamente, la conexión entre modelo, vista y controlador puede volverse confusa o generar dependencias.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Excesivo para proyectos pequeños</h4>
+        <p>En apps simples, aplicar MVC puede añadir complejidad innecesaria que no se justifica.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Dependencia del framework elegido</h4>
+        <p>Cada lenguaje implementa MVC de forma distinta, lo que dificulta migrar entre tecnologías.</p>
+      </div>
+      <div class="pc-item">
+        <h4>Overhead en tiempo de desarrollo</h4>
+        <p>La configuración inicial de un proyecto MVC requiere más tiempo que un enfoque monolítico simple.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- EJEMPLOS DE CÓDIGO -->
+<section id="ejemplos">
+  <div class="reveal">
+    <div class="section-label">06 — Código Real</div>
+    <h2 class="section-title">Ejemplos Prácticos de MVC</h2>
+    <p class="section-desc">Veamos cómo se implementa MVC en diferentes escenarios reales con código funcional.</p>
+  </div>
+
+  <div class="reveal">
+    <div class="examples-tabs" id="exampleTabs">
+      <button class="tab-btn active" data-tab="frontend">Frontend (JS)</button>
+      <button class="tab-btn" data-tab="backend">Backend (Node.js)</button>
+      <button class="tab-btn" data-tab="fullstack">Fullstack Completo</button>
+    </div>
+
+    <!-- Frontend Example -->
+    <div class="example-panel active" id="panel-frontend">
+      <p style="color: var(--text-dim); margin-bottom:1.5rem; font-size:0.95rem;">Un ejemplo sencillo de lista de tareas usando MVC puro en JavaScript del lado del cliente.</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">model.js</span>
+          <span class="lang-tag lang-js">JavaScript</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// MODELO — Gestiona los datos y la lógica</span>
+<span class="kw">class</span> <span class="fn">TaskModel</span> {
+  <span class="fn">constructor</span>() {
+    <span class="kw">this</span>.tasks = [];
+    <span class="kw">this</span>.id = 0;
+  }
+
+  <span class="fn">addTask</span>(title) {
+    <span class="kw">const</span> task = {
+      id: ++<span class="kw">this</span>.id,
+      title,
+      completed: <span class="kw">false</span>
+    };
+    <span class="kw">this</span>.tasks.push(task);
+    <span class="kw">return</span> task;
+  }
+
+  <span class="fn">toggleTask</span>(id) {
+    <span class="kw">const</span> task = <span class="kw">this</span>.tasks.find(t => t.id === id);
+    <span class="kw">if</span> (task) task.completed = !task.completed;
+  }
+
+  <span class="fn">deleteTask</span>(id) {
+    <span class="kw">this</span>.tasks = <span class="kw">this</span>.tasks.filter(t => t.id !== id);
+  }
+
+  <span class="fn">getAllTasks</span>() {
+    <span class="kw">return</span> <span class="kw">this</span>.tasks;
+  }
+}</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">view.js</span>
+          <span class="lang-tag lang-js">JavaScript</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// VISTA — Renderiza la interfaz, no contiene lógica</span>
+<span class="kw">class</span> <span class="fn">TaskView</span> {
+  <span class="fn">constructor</span>() {
+    <span class="kw">this</span>.app = document.getElementById(<span class="str">'app'</span>);
+  }
+
+  <span class="fn">render</span>(tasks) {
+    <span class="kw">this</span>.app.innerHTML = <span class="str">`
+      &lt;input id="taskInput" placeholder="Nueva tarea..." /&gt;
+      &lt;button id="addBtn"&gt;Agregar&lt;/button&gt;
+      &lt;ul&gt;
+        ${tasks.map(t =&gt; `
+          &lt;li class="${t.completed ? 'done' : ''}"&gt;
+            &lt;span data-id="${t.id}"&gt;${t.title}&lt;/span&gt;
+            &lt;button data-delete="${t.id}"&gt;✕&lt;/button&gt;
+          &lt;/li&gt;
+        `).join('')}
+      &lt;/ul&gt;
+    `</span>;
+  }
+}</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">controller.js</span>
+          <span class="lang-tag lang-js">JavaScript</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// CONTROLADOR — Conecta Modelo y Vista</span>
+<span class="kw">class</span> <span class="fn">TaskController</span> {
+  <span class="fn">constructor</span>(model, view) {
+    <span class="kw">this</span>.model = model;
+    <span class="kw">this</span>.view = view;
+    <span class="kw">this</span>.view.render(<span class="kw">this</span>.model.getAllTasks());
+    <span class="kw">this</span>.bindEvents();
+  }
+
+  <span class="fn">bindEvents</span>() {
+    document.addEventListener(<span class="str">'click'</span>, (e) => {
+      <span class="kw">if</span> (e.target.id === <span class="str">'addBtn'</span>) {
+        <span class="kw">const</span> input = document.getElementById(<span class="str">'taskInput'</span>);
+        <span class="kw">if</span> (input.value.trim()) {
+          <span class="kw">this</span>.model.addTask(input.value.trim());
+          <span class="kw">this</span>.updateView();
+        }
+      }
+      <span class="kw">if</span> (e.target.dataset.id) {
+        <span class="kw">this</span>.model.toggleTask(+e.target.dataset.id);
+        <span class="kw">this</span>.updateView();
+      }
+      <span class="kw">if</span> (e.target.dataset.delete) {
+        <span class="kw">this</span>.model.deleteTask(+e.target.dataset.delete);
+        <span class="kw">this</span>.updateView();
+      }
+    });
+  }
+
+  <span class="fn">updateView</span>() {
+    <span class="kw">this</span>.view.render(<span class="kw">this</span>.model.getAllTasks());
+  }
+}
+
+<span class="cm">// Inicialización</span>
+<span class="kw">const</span> app = <span class="kw">new</span> <span class="fn">TaskController</span>(
+  <span class="kw">new</span> <span class="fn">TaskModel</span>(),
+  <span class="kw">new</span> <span class="fn">TaskView</span>()
+);</pre></div>
+      </div>
+    </div>
+
+    <!-- Backend Example -->
+    <div class="example-panel" id="panel-backend">
+      <p style="color: var(--text-dim); margin-bottom:1.5rem; font-size:0.95rem;">API REST con Node.js + Express siguiendo el patrón MVC para gestión de productos.</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">models/Product.js</span>
+          <span class="lang-tag lang-js">JavaScript</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// MODELO — Interacción con PostgreSQL</span>
+<span class="kw">const</span> { Pool } = require(<span class="str">'pg'</span>);
+<span class="kw">const</span> pool = <span class="kw">new</span> Pool({
+  host: <span class="str">'localhost'</span>,
+  database: <span class="str">'tienda_mvc'</span>,
+  user: <span class="str">'postgres'</span>,
+  password: <span class="str">'secret'</span>,
+  port: 5432
+});
+
+<span class="kw">class</span> <span class="fn">Product</span> {
+  <span class="kw">static async</span> <span class="fn">getAll</span>() {
+    <span class="kw">const</span> result = <span class="kw">await</span> pool.query(
+      <span class="str">'SELECT * FROM products ORDER BY id'</span>
+    );
+    <span class="kw">return</span> result.rows;
+  }
+
+  <span class="kw">static async</span> <span class="fn">getById</span>(id) {
+    <span class="kw">const</span> result = <span class="kw">await</span> pool.query(
+      <span class="str">'SELECT * FROM products WHERE id = $1'</span>, [id]
+    );
+    <span class="kw">return</span> result.rows[0];
+  }
+
+  <span class="kw">static async</span> <span class="fn">create</span>({ name, price, stock }) {
+    <span class="kw">const</span> result = <span class="kw">await</span> pool.query(
+      <span class="str">'INSERT INTO products (name, price, stock) VALUES ($1, $2, $3) RETURNING *'</span>,
+      [name, price, stock]
+    );
+    <span class="kw">return</span> result.rows[0];
+  }
+
+  <span class="kw">static async</span> <span class="fn">delete</span>(id) {
+    <span class="kw">await</span> pool.query(<span class="str">'DELETE FROM products WHERE id = $1'</span>, [id]);
+  }
+}
+
+module.exports = Product;</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">controllers/productController.js</span>
+          <span class="lang-tag lang-js">JavaScript</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// CONTROLADOR — Maneja peticiones HTTP</span>
+<span class="kw">const</span> Product = require(<span class="str">'../models/Product'</span>);
+
+<span class="kw">const</span> <span class="fn">productController</span> = {
+  <span class="kw">async</span> <span class="fn">index</span>(req, res) {
+    <span class="kw">try</span> {
+      <span class="kw">const</span> products = <span class="kw">await</span> Product.getAll();
+      res.json({ success: <span class="kw">true</span>, data: products });
+    } <span class="kw">catch</span> (err) {
+      res.status(500).json({ success: <span class="kw">false</span>, error: err.message });
+    }
+  },
+
+  <span class="kw">async</span> <span class="fn">show</span>(req, res) {
+    <span class="kw">const</span> product = <span class="kw">await</span> Product.getById(req.params.id);
+    <span class="kw">if</span> (!product) <span class="kw">return</span> res.status(404).json({ error: <span class="str">'No encontrado'</span> });
+    res.json({ success: <span class="kw">true</span>, data: product });
+  },
+
+  <span class="kw">async</span> <span class="fn">create</span>(req, res) {
+    <span class="kw">const</span> product = <span class="kw">await</span> Product.create(req.body);
+    res.status(201).json({ success: <span class="kw">true</span>, data: product });
+  },
+
+  <span class="kw">async</span> <span class="fn">destroy</span>(req, res) {
+    <span class="kw">await</span> Product.delete(req.params.id);
+    res.json({ success: <span class="kw">true</span>, message: <span class="str">'Producto eliminado'</span> });
+  }
+};
+
+module.exports = productController;</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">routes/products.js</span>
+          <span class="lang-tag lang-js">JavaScript</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// RUTAS — Conectan URLs con controladores</span>
+<span class="kw">const</span> express = require(<span class="str">'express'</span>);
+<span class="kw">const</span> router = express.Router();
+<span class="kw">const</span> ctrl = require(<span class="str">'../controllers/productController'</span>);
+
+router.get(<span class="str">'/'</span>,     ctrl.index);    <span class="cm">// GET    /api/products</span>
+router.get(<span class="str">'/:id'</span>,  ctrl.show);     <span class="cm">// GET    /api/products/1</span>
+router.post(<span class="str">'/'</span>,    ctrl.create);   <span class="cm">// POST   /api/products</span>
+router.delete(<span class="str">'/:id'</span>, ctrl.destroy); <span class="cm">// DELETE /api/products/1</span>
+
+module.exports = router;</pre></div>
+      </div>
+    </div>
+
+    <!-- Fullstack Example -->
+    <div class="example-panel" id="panel-fullstack">
+      <p style="color: var(--text-dim); margin-bottom:1.5rem; font-size:0.95rem;">Sistema completo de gestión de contactos con PostgreSQL, Express (backend) y HTML/CSS/JS (frontend).</p>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">database.sql</span>
+          <span class="lang-tag lang-sql">PostgreSQL</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">-- Crear la base de datos y tabla</span>
+<span class="kw">CREATE DATABASE</span> contactos_mvc;
+
+\c contactos_mvc;
+
+<span class="kw">CREATE TABLE</span> <span class="fn">contacts</span> (
+  id        <span class="kw">SERIAL PRIMARY KEY</span>,
+  name      <span class="kw">VARCHAR</span>(100) <span class="kw">NOT NULL</span>,
+  email     <span class="kw">VARCHAR</span>(150) <span class="kw">UNIQUE NOT NULL</span>,
+  phone     <span class="kw">VARCHAR</span>(20),
+  created_at <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="cm">-- Datos de ejemplo</span>
+<span class="kw">INSERT INTO</span> contacts (name, email, phone) <span class="kw">VALUES</span>
+  (<span class="str">'Ana García'</span>,    <span class="str">'ana@email.com'</span>,    <span class="str">'+57 301 234 5678'</span>),
+  (<span class="str">'Carlos López'</span>,  <span class="str">'carlos@email.com'</span>,  <span class="str">'+57 302 345 6789'</span>),
+  (<span class="str">'María Rodríguez'</span>, <span class="str">'maria@email.com'</span>, <span class="str">'+57 303 456 7890'</span>);</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">models/Contact.js</span>
+          <span class="lang-tag lang-js">Modelo</span>
+        </div>
+        <div class="code-body"><pre><span class="kw">const</span> { Pool } = require(<span class="str">'pg'</span>);
+<span class="kw">const</span> pool = <span class="kw">new</span> Pool({
+  connectionString: <span class="str">'postgresql://postgres:secret@localhost/contactos_mvc'</span>
+});
+
+module.exports = {
+  <span class="fn">getAll</span>: () => pool.query(<span class="str">'SELECT * FROM contacts ORDER BY name'</span>),
+  <span class="fn">create</span>: (name, email, phone) =>
+    pool.query(<span class="str">'INSERT INTO contacts (name,email,phone) VALUES ($1,$2,$3) RETURNING *'</span>,
+      [name, email, phone]),
+  <span class="fn">update</span>: (id, name, email, phone) =>
+    pool.query(<span class="str">'UPDATE contacts SET name=$1, email=$2, phone=$3 WHERE id=$4 RETURNING *'</span>,
+      [name, email, phone, id]),
+  <span class="fn">delete</span>: (id) =>
+    pool.query(<span class="str">'DELETE FROM contacts WHERE id=$1'</span>, [id])
+};</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">controllers/contactController.js</span>
+          <span class="lang-tag lang-js">Controlador</span>
+        </div>
+        <div class="code-body"><pre><span class="kw">const</span> Contact = require(<span class="str">'../models/Contact'</span>);
+
+module.exports = {
+  <span class="kw">async</span> <span class="fn">list</span>(req, res) {
+    <span class="kw">const</span> { rows } = <span class="kw">await</span> Contact.getAll();
+    res.json(rows);
+  },
+  <span class="kw">async</span> <span class="fn">add</span>(req, res) {
+    <span class="kw">const</span> { name, email, phone } = req.body;
+    <span class="kw">const</span> { rows } = <span class="kw">await</span> Contact.create(name, email, phone);
+    res.status(201).json(rows[0]);
+  },
+  <span class="kw">async</span> <span class="fn">edit</span>(req, res) {
+    <span class="kw">const</span> { name, email, phone } = req.body;
+    <span class="kw">const</span> { rows } = <span class="kw">await</span> Contact.update(req.params.id, name, email, phone);
+    res.json(rows[0]);
+  },
+  <span class="kw">async</span> <span class="fn">remove</span>(req, res) {
+    <span class="kw">await</span> Contact.delete(req.params.id);
+    res.json({ message: <span class="str">'Contacto eliminado'</span> });
+  }
+};</pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">views/index.html</span>
+          <span class="lang-tag lang-html">Vista (HTML)</span>
+        </div>
+        <div class="code-body"><pre><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+  <span class="tag">&lt;title&gt;</span>Gestor de Contactos MVC<span class="tag">&lt;/title&gt;</span>
+  <span class="tag">&lt;link</span> <span class="attr">rel</span>=<span class="val">"stylesheet"</span> <span class="attr">href</span>=<span class="val">"style.css"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+  <span class="tag">&lt;h1&gt;</span>📇 Mis Contactos<span class="tag">&lt;/h1&gt;</span>
+  <span class="tag">&lt;div</span> <span class="attr">class</span>=<span class="val">"form-group"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;input</span> <span class="attr">id</span>=<span class="val">"name"</span> <span class="attr">placeholder</span>=<span class="val">"Nombre"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;input</span> <span class="attr">id</span>=<span class="val">"email"</span> <span class="attr">placeholder</span>=<span class="val">"Email"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;input</span> <span class="attr">id</span>=<span class="val">"phone"</span> <span class="attr">placeholder</span>=<span class="val">"Teléfono"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;button</span> <span class="attr">onclick</span>=<span class="val">"addContact()"</span><span class="tag">&gt;</span>Agregar<span class="tag">&lt;/button&gt;</span>
+  <span class="tag">&lt;/div&gt;</span>
+  <span class="tag">&lt;table</span> <span class="attr">id</span>=<span class="val">"contactTable"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;thead&gt;&lt;tr&gt;</span>
+      <span class="tag">&lt;th&gt;</span>Nombre<span class="tag">&lt;/th&gt;&lt;th&gt;</span>Email<span class="tag">&lt;/th&gt;&lt;th&gt;</span>Teléfono<span class="tag">&lt;/th&gt;&lt;th&gt;</span>Acciones<span class="tag">&lt;/th&gt;</span>
+    <span class="tag">&lt;/tr&gt;&lt;/thead&gt;</span>
+    <span class="tag">&lt;tbody</span> <span class="attr">id</span>=<span class="val">"tbody"</span><span class="tag">&gt;&lt;/tbody&gt;</span>
+  <span class="tag">&lt;/table&gt;</span>
+  <span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"app.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">views/app.js</span>
+          <span class="lang-tag lang-js">Vista (JS - Frontend)</span>
+        </div>
+        <div class="code-body"><pre><span class="cm">// Comunicación con el controlador via API REST</span>
+<span class="kw">const</span> API = <span class="str">'http://localhost:3000/api/contacts'</span>;
+
+<span class="kw">async function</span> <span class="fn">loadContacts</span>() {
+  <span class="kw">const</span> res = <span class="kw">await</span> fetch(API);
+  <span class="kw">const</span> contacts = <span class="kw">await</span> res.json();
+  <span class="kw">const</span> tbody = document.getElementById(<span class="str">'tbody'</span>);
+  tbody.innerHTML = contacts.map(c => <span class="str">`
+    &lt;tr&gt;
+      &lt;td&gt;${c.name}&lt;/td&gt;
+      &lt;td&gt;${c.email}&lt;/td&gt;
+      &lt;td&gt;${c.phone}&lt;/td&gt;
+      &lt;td&gt;&lt;button onclick="deleteContact(${c.id})"&gt;Eliminar&lt;/button&gt;&lt;/td&gt;
+    &lt;/tr&gt;
+  `</span>).join(<span class="str">''</span>);
+}
+
+<span class="kw">async function</span> <span class="fn">addContact</span>() {
+  <span class="kw">const</span> data = {
+    name:  document.getElementById(<span class="str">'name'</span>).value,
+    email: document.getElementById(<span class="str">'email'</span>).value,
+    phone: document.getElementById(<span class="str">'phone'</span>).value
+  };
+  <span class="kw">await</span> fetch(API, {
+    method: <span class="str">'POST'</span>,
+    headers: { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+    body: JSON.stringify(data)
+  });
+  loadContacts(); <span class="cm">// Refrescar la vista</span>
+}
+
+<span class="kw">async function</span> <span class="fn">deleteContact</span>(id) {
+  <span class="kw">await</span> fetch(<span class="str">`${API}/${id}`</span>, { method: <span class="str">'DELETE'</span> });
+  loadContacts();
+}
+
+loadContacts(); <span class="cm">// Carga inicial</span></pre></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="file-name">server.js</span>
+          <span class="lang-tag lang-js">Punto de entrada</span>
+        </div>
+        <div class="code-body"><pre><span class="kw">const</span> express = require(<span class="str">'express'</span>);
+<span class="kw">const</span> cors = require(<span class="str">'cors'</span>);
+<span class="kw">const</span> contactCtrl = require(<span class="str">'./controllers/contactController'</span>);
+
+<span class="kw">const</span> app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(<span class="str">'views'</span>));
+
+<span class="cm">// Rutas → Controlador</span>
+app.get(<span class="str">'/api/contacts'</span>,      contactCtrl.list);
+app.post(<span class="str">'/api/contacts'</span>,     contactCtrl.add);
+app.put(<span class="str">'/api/contacts/:id'</span>,  contactCtrl.edit);
+app.delete(<span class="str">'/api/contacts/:id'</span>, contactCtrl.remove);
+
+app.listen(3000, () =>
+  console.log(<span class="str">'🚀 Servidor MVC en http://localhost:3000'</span>)
+);</pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- EJERCICIO PRÁCTICO -->
+<section id="ejercicio">
+  <div class="reveal">
+    <div class="section-label">07 — Ejercicio Práctico</div>
+    <h2 class="section-title">Construye tu propio proyecto MVC</h2>
+    <p class="section-desc">Sigue estos pasos para crear un sistema CRUD de "Biblioteca de Libros" aplicando MVC con HTML, CSS, JavaScript y PostgreSQL.</p>
+  </div>
+
+  <div class="exercise-box reveal">
+    <div class="exercise-steps">
+      <div class="exercise-step">
+        <div>
+          <h4>Configura PostgreSQL</h4>
+          <p>Instala PostgreSQL, crea la base de datos <code>biblioteca_mvc</code> y ejecuta el SQL para la tabla <code>books</code> con campos: id, title, author, year, genre.</p>
+        </div>
+      </div>
+      <div class="exercise-step">
+        <div>
+          <h4>Crea la estructura de carpetas</h4>
+          <p>Organiza tu proyecto: <code>/models</code> (Book.js), <code>/controllers</code> (bookController.js), <code>/views</code> (index.html, style.css, app.js), y <code>server.js</code> en la raíz.</p>
+        </div>
+      </div>
+      <div class="exercise-step">
+        <div>
+          <h4>Escribe el Modelo (Book.js)</h4>
+          <p>Conecta a PostgreSQL con el módulo <code>pg</code>. Crea funciones: <code>getAll()</code>, <code>getById(id)</code>, <code>create(data)</code>, <code>update(id, data)</code>, <code>delete(id)</code>.</p>
+        </div>
+      </div>
+      <div class="exercise-step">
+        <div>
+          <h4>Escribe el Controlador</h4>
+          <p>Crea funciones async para cada operación CRUD. Cada función recibe <code>(req, res)</code>, llama al modelo correspondiente y responde con JSON.</p>
+        </div>
+      </div>
+      <div class="exercise-step">
+        <div>
+          <h4>Diseña la Vista (HTML + CSS + JS)</h4>
+          <p>Crea un formulario para agregar libros, una tabla que muestre todos los libros, y botones para editar/eliminar. Usa <code>fetch()</code> para comunicarte con la API.</p>
+        </div>
+      </div>
+      <div class="exercise-step">
+        <div>
+          <h4>Conecta con Express y prueba</h4>
+          <p>Configura <code>server.js</code> con las rutas REST, sirve los archivos estáticos, y prueba todo el flujo: Crear → Leer → Actualizar → Eliminar libros.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exercise SQL -->
+    <div class="code-block" style="margin-top: 2rem;">
+      <div class="code-header">
+        <span class="file-name">setup.sql — Script de inicio</span>
+        <span class="lang-tag lang-sql">PostgreSQL</span>
+      </div>
+      <div class="code-body"><pre><span class="kw">CREATE DATABASE</span> biblioteca_mvc;
+\c biblioteca_mvc;
+
+<span class="kw">CREATE TABLE</span> <span class="fn">books</span> (
+  id          <span class="kw">SERIAL PRIMARY KEY</span>,
+  title       <span class="kw">VARCHAR</span>(200) <span class="kw">NOT NULL</span>,
+  author      <span class="kw">VARCHAR</span>(150) <span class="kw">NOT NULL</span>,
+  year        <span class="kw">INTEGER</span>,
+  genre       <span class="kw">VARCHAR</span>(50),
+  created_at  <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="cm">-- Datos de prueba</span>
+<span class="kw">INSERT INTO</span> books (title, author, year, genre) <span class="kw">VALUES</span>
+  (<span class="str">'Cien Años de Soledad'</span>,  <span class="str">'Gabriel García Márquez'</span>, 1967, <span class="str">'Realismo mágico'</span>),
+  (<span class="str">'Don Quijote de la Mancha'</span>, <span class="str">'Miguel de Cervantes'</span>, 1605, <span class="str">'Novela'</span>),
+  (<span class="str">'El Principito'</span>,         <span class="str">'Antoine de Saint-Exupéry'</span>, 1943, <span class="str">'Fábula'</span>),
+  (<span class="str">'1984'</span>,                   <span class="str">'George Orwell'</span>,         1949, <span class="str">'Distopía'</span>);</pre></div>
+    </div>
+
+    <!-- Exercise Model Code -->
+    <div class="code-block" style="margin-top: 1rem;">
+      <div class="code-header">
+        <span class="file-name">models/Book.js — Tu punto de partida</span>
+        <span class="lang-tag lang-js">Modelo</span>
+      </div>
+      <div class="code-body"><pre><span class="kw">const</span> { Pool } = require(<span class="str">'pg'</span>);
+<span class="kw">const</span> pool = <span class="kw">new</span> Pool({
+  connectionString: <span class="str">'postgresql://postgres:tu_password@localhost/biblioteca_mvc'</span>
+});
+
+module.exports = {
+  <span class="fn">getAll</span>:    ()           => pool.query(<span class="str">'SELECT * FROM books ORDER BY title'</span>),
+  <span class="fn">getById</span>:  (id)         => pool.query(<span class="str">'SELECT * FROM books WHERE id=$1'</span>, [id]),
+  <span class="fn">create</span>:   (t,a,y,g)   => pool.query(
+    <span class="str">'INSERT INTO books (title,author,year,genre) VALUES ($1,$2,$3,$4) RETURNING *'</span>,
+    [t, a, y, g]
+  ),
+  <span class="fn">update</span>:   (id,t,a,y,g) => pool.query(
+    <span class="str">'UPDATE books SET title=$1,author=$2,year=$3,genre=$4 WHERE id=$5 RETURNING *'</span>,
+    [t, a, y, g, id]
+  ),
+  <span class="fn">delete</span>:   (id)         => pool.query(<span class="str">'DELETE FROM books WHERE id=$1'</span>, [id])
+};</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">MVC</div>
+  <p>Patrón Modelo Vista Controlador — Guía educativa interactiva</p>
+  <p style="margin-top: 0.5rem; font-size: 0.75rem; color: #555;">Creado con fines educativos · 2026</p>
+</footer>
+
+<script>
+// === SCROLL REVEAL ===
+const reveals = document.querySelectorAll('.reveal');
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => revealObserver.observe(el));
+
+// === ANIMATION STEPS ===
+const steps = [
+  {
+    glows: [],
+    arrows: [],
+    text: 'Haz clic en cada paso para ver cómo fluye una petición a través del patrón MVC. Ejemplo: un usuario busca un producto en una tienda online.'
+  },
+  {
+    glows: ['nodeUser'],
+    glowClass: ['glow-user'],
+    arrows: [],
+    text: '<strong>👤 El usuario interactúa:</strong> El usuario escribe "laptop" en el buscador de la tienda y presiona "Buscar". Esta acción genera una petición HTTP.'
+  },
+  {
+    glows: ['nodeUser', 'nodeCtrl'],
+    glowClass: ['glow-user', 'glow-controller'],
+    arrows: ['arrow1'],
+    text: '<strong>→ La petición llega al <span class="highlight-c">Controlador</span>:</strong> El controlador recibe la petición GET /search?q=laptop, la interpreta y decide qué hacer. Llama al modelo para buscar los datos.'
+  },
+  {
+    glows: ['nodeCtrl', 'nodeModel'],
+    glowClass: ['glow-controller', 'glow-model'],
+    arrows: ['arrow2'],
+    text: '<strong>→ El <span class="highlight-c">Controlador</span> consulta al <span class="highlight-m">Modelo</span>:</strong> El modelo ejecuta una consulta SQL: <code>SELECT * FROM products WHERE name LIKE \'%laptop%\'</code> y obtiene los resultados de la base de datos.'
+  },
+  {
+    glows: ['nodeModel', 'nodeCtrl'],
+    glowClass: ['glow-model', 'glow-controller'],
+    arrows: ['arrow3'],
+    text: '<strong>← El <span class="highlight-m">Modelo</span> responde al <span class="highlight-c">Controlador</span>:</strong> El modelo retorna un array con 5 laptops encontradas. El controlador recibe estos datos y decide cómo presentarlos.'
+  },
+  {
+    glows: ['nodeCtrl', 'nodeView'],
+    glowClass: ['glow-controller', 'glow-view'],
+    arrows: ['arrow4', 'arrow5'],
+    text: '<strong>→ El <span class="highlight-c">Controlador</span> envía datos a la <span class="highlight-v">Vista</span>:</strong> La vista recibe las 5 laptops, las renderiza en tarjetas HTML con nombre, precio e imagen, y el usuario ve los resultados en pantalla. ✅'
+  }
+];
+
+let currentStep = 0;
+let autoInterval = null;
+
+const animBtns = document.querySelectorAll('.anim-step-btn');
+const stepDesc = document.getElementById('stepDesc');
+
+function setStep(idx) {
+  if (idx === 6) {
+    // Auto play
+    if (autoInterval) {
+      clearInterval(autoInterval);
+      autoInterval = null;
+      animBtns[6].textContent = '▶ Auto';
+      animBtns[6].classList.remove('active');
+      return;
+    }
+    currentStep = 0;
+    applyStep(0);
+    autoInterval = setInterval(() => {
+      currentStep = (currentStep + 1) % 6;
+      applyStep(currentStep);
+    }, 2500);
+    animBtns[6].textContent = '⏹ Parar';
+    animBtns[6].classList.add('active');
+    return;
+  }
+
+  if (autoInterval) {
+    clearInterval(autoInterval);
+    autoInterval = null;
+    animBtns[6].textContent = '▶ Auto';
+    animBtns[6].classList.remove('active');
+  }
+  currentStep = idx;
+  applyStep(idx);
+}
+
+function applyStep(idx) {
+  const step = steps[idx];
+
+  // Update buttons
+  animBtns.forEach((b, i) => {
+    if (i < 6) b.classList.toggle('active', i === idx);
+  });
+
+  // Reset glows
+  document.querySelectorAll('.flow-node').forEach(n => {
+    n.classList.remove('glow-model', 'glow-view', 'glow-controller', 'glow-user');
+  });
+
+  // Apply glows
+  if (step.glows) {
+    step.glows.forEach((id, i) => {
+      document.getElementById(id)?.classList.add(step.glowClass[i]);
+    });
+  }
+
+  // Reset arrows
+  document.querySelectorAll('.arrow-path').forEach(a => a.classList.remove('active'));
+
+  // Activate arrows
+  if (step.arrows) {
+    step.arrows.forEach(id => {
+      document.getElementById(id)?.classList.add('active');
+    });
+  }
+
+  // Update description
+  stepDesc.innerHTML = `<p>${step.text}</p>`;
+}
+
+animBtns.forEach(btn => {
+  btn.addEventListener('click', () => setStep(+btn.dataset.step));
+});
+
+// === EXAMPLE TABS ===
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.example-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab)?.classList.add('active');
+  });
+});
+
+// === SMOOTH NAV CLOSE ON MOBILE ===
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.querySelector('.nav-links').classList.remove('open');
+  });
+});
+</script>
+
+</body>
+</html>

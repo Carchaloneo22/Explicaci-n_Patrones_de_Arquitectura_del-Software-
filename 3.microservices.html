@@ -1,0 +1,3103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitectura de Microservicios — Guía Completa</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0a0e1a;
+  --bg-secondary: #111827;
+  --bg-card: #1a2235;
+  --bg-card-hover: #1e2a42;
+  --accent-cyan: #06d6a0;
+  --accent-blue: #118ab2;
+  --accent-orange: #ff6b35;
+  --accent-purple: #8338ec;
+  --accent-pink: #ff006e;
+  --accent-yellow: #ffd166;
+  --text-primary: #e8ecf1;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border: rgba(6, 214, 160, 0.15);
+  --glow-cyan: 0 0 30px rgba(6, 214, 160, 0.3);
+  --glow-blue: 0 0 30px rgba(17, 138, 178, 0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  line-height: 1.7;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--accent-cyan); border-radius: 3px; }
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 1000;
+  padding: 1rem 2rem;
+  background: rgba(10, 14, 26, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+nav .logo {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--accent-cyan);
+  letter-spacing: -0.5px;
+}
+
+nav .logo span { color: var(--text-muted); }
+
+nav ul {
+  list-style: none;
+  display: flex;
+  gap: 2rem;
+}
+
+nav ul a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transition: color 0.3s;
+  position: relative;
+}
+
+nav ul a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--accent-cyan);
+  transition: width 0.3s;
+}
+
+nav ul a:hover { color: var(--accent-cyan); }
+nav ul a:hover::after { width: 100%; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 6rem 2rem 4rem;
+}
+
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(6, 214, 160, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(6, 214, 160, 0.05) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridMove 20s linear infinite;
+}
+
+@keyframes gridMove {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(60px, 60px); }
+}
+
+.hero-content {
+  text-align: center;
+  max-width: 900px;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-badge {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--accent-cyan);
+  border: 1px solid var(--accent-cyan);
+  padding: 0.4rem 1.2rem;
+  border-radius: 50px;
+  margin-bottom: 2rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  animation: fadeInDown 0.8s ease-out;
+}
+
+.hero h1 {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  animation: fadeInUp 1s ease-out 0.2s both;
+}
+
+.hero h1 .gradient-text {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue), var(--accent-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+  max-width: 650px;
+  margin: 0 auto 2.5rem;
+  animation: fadeInUp 1s ease-out 0.4s both;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: fadeInUp 1s ease-out 0.6s both;
+}
+
+.btn-primary {
+  padding: 0.9rem 2rem;
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glow-cyan);
+}
+
+.btn-secondary {
+  padding: 0.9rem 2rem;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+/* ── FLOATING PARTICLES ── */
+.particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  opacity: 0.4;
+  animation: float linear infinite;
+}
+
+@keyframes float {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.6; }
+  100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* ── SECTIONS ── */
+section {
+  padding: 6rem 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--accent-cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.6s;
+}
+
+.section-title {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.6s 0.1s;
+}
+
+.section-desc {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  max-width: 700px;
+  margin-bottom: 3rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.6s 0.2s;
+}
+
+.visible .section-label,
+.visible .section-title,
+.visible .section-desc {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── DEFINITION CARDS ── */
+.def-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.def-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s;
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.visible .def-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.visible .def-card:nth-child(1) { transition-delay: 0.1s; }
+.visible .def-card:nth-child(2) { transition-delay: 0.2s; }
+.visible .def-card:nth-child(3) { transition-delay: 0.3s; }
+.visible .def-card:nth-child(4) { transition-delay: 0.4s; }
+
+.def-card:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-4px);
+  box-shadow: var(--glow-cyan);
+}
+
+.def-card .icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin-bottom: 1.2rem;
+}
+
+.def-card .icon.cyan { background: rgba(6, 214, 160, 0.15); color: var(--accent-cyan); }
+.def-card .icon.blue { background: rgba(17, 138, 178, 0.15); color: var(--accent-blue); }
+.def-card .icon.purple { background: rgba(131, 56, 236, 0.15); color: var(--accent-purple); }
+.def-card .icon.orange { background: rgba(255, 107, 53, 0.15); color: var(--accent-orange); }
+.def-card .icon.pink { background: rgba(255, 0, 110, 0.15); color: var(--accent-pink); }
+.def-card .icon.yellow { background: rgba(255, 209, 102, 0.15); color: var(--accent-yellow); }
+
+.def-card h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+
+.def-card p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+/* ── ANIMATED ARCHITECTURE DIAGRAM ── */
+.arch-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3rem;
+  margin-top: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.arch-diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+/* Client Layer */
+.arch-client {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.client-box {
+  background: rgba(255, 107, 53, 0.1);
+  border: 1px solid rgba(255, 107, 53, 0.3);
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--accent-orange);
+  animation: pulse-border 3s ease-in-out infinite;
+  min-width: 120px;
+}
+
+@keyframes pulse-border {
+  0%, 100% { border-color: rgba(255, 107, 53, 0.3); }
+  50% { border-color: rgba(255, 107, 53, 0.7); }
+}
+
+/* Arrow Connectors */
+.arch-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  position: relative;
+}
+
+.arch-arrow::before {
+  content: '';
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(to bottom, var(--accent-cyan), transparent);
+  animation: arrowFlow 1.5s ease-in-out infinite;
+}
+
+@keyframes arrowFlow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.arch-arrow span {
+  position: absolute;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  padding: 0 0.5rem;
+  letter-spacing: 1px;
+}
+
+/* API Gateway */
+.api-gateway {
+  background: linear-gradient(135deg, rgba(6, 214, 160, 0.15), rgba(17, 138, 178, 0.15));
+  border: 1px solid rgba(6, 214, 160, 0.4);
+  border-radius: 14px;
+  padding: 1.2rem 3rem;
+  text-align: center;
+  position: relative;
+  animation: glow-pulse 4s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(6, 214, 160, 0.1); }
+  50% { box-shadow: 0 0 25px rgba(6, 214, 160, 0.25); }
+}
+
+.api-gateway h4 {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--accent-cyan);
+  margin-bottom: 0.3rem;
+}
+
+.api-gateway p {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Services Grid */
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: 800px;
+}
+
+.service-node {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.2rem;
+  text-align: center;
+  transition: all 0.3s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.service-node::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  animation: scanline 3s ease-in-out infinite;
+}
+
+@keyframes scanline {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.service-node:hover {
+  border-color: var(--accent-cyan);
+  transform: scale(1.05);
+}
+
+.service-node .svc-icon {
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.service-node .svc-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.service-node .svc-tech {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.service-node:nth-child(1) { animation-delay: 0s; }
+.service-node:nth-child(2) { animation-delay: 0.5s; }
+.service-node:nth-child(3) { animation-delay: 1s; }
+.service-node:nth-child(4) { animation-delay: 1.5s; }
+.service-node:nth-child(5) { animation-delay: 2s; }
+
+/* Database Layer */
+.db-layer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: 800px;
+}
+
+.db-node {
+  background: rgba(131, 56, 236, 0.08);
+  border: 1px solid rgba(131, 56, 236, 0.25);
+  border-radius: 10px;
+  padding: 0.8rem;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.db-node .db-icon { font-size: 1.3rem; margin-bottom: 0.3rem; }
+.db-node .db-name { font-weight: 600; color: var(--accent-purple); font-size: 0.7rem; }
+
+/* ── COMPARISON: MONOLITO vs MICRO ── */
+.compare-container {
+  display: grid;
+  grid-template-columns: 1fr 80px 1fr;
+  gap: 1rem;
+  align-items: start;
+  margin-top: 2rem;
+}
+
+@media (max-width: 768px) {
+  .compare-container {
+    grid-template-columns: 1fr;
+  }
+  .compare-vs { transform: none !important; }
+}
+
+.compare-card {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: all 0.6s;
+}
+
+.compare-card.right {
+  transform: translateX(30px);
+}
+
+.visible .compare-card {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.compare-card h3 {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.1rem;
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.compare-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 1.2rem;
+  color: var(--text-muted);
+  transform: translateY(80px);
+}
+
+.compare-item {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.compare-item .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot.red { background: var(--accent-pink); }
+.dot.green { background: var(--accent-cyan); }
+
+/* ── ANIMATION SECTION ── */
+.anim-showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.anim-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.anim-box h4 {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--accent-cyan);
+  margin-bottom: 0.4rem;
+}
+
+.anim-box .anim-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 1.5rem;
+}
+
+.anim-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+/* Request Flow Animation */
+.flow-demo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.flow-node {
+  width: 55px;
+  height: 55px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  position: relative;
+}
+
+.flow-node.client-n { background: rgba(255, 107, 53, 0.15); border: 1px solid rgba(255, 107, 53, 0.3); }
+.flow-node.gateway-n { background: rgba(6, 214, 160, 0.15); border: 1px solid rgba(6, 214, 160, 0.3); }
+.flow-node.service-n { background: rgba(17, 138, 178, 0.15); border: 1px solid rgba(17, 138, 178, 0.3); }
+.flow-node.db-n { background: rgba(131, 56, 236, 0.15); border: 1px solid rgba(131, 56, 236, 0.3); }
+
+.flow-arrow {
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  animation: arrowBounce 1.5s ease-in-out infinite;
+}
+
+@keyframes arrowBounce {
+  0%, 100% { transform: translateX(0); opacity: 0.4; }
+  50% { transform: translateX(4px); opacity: 1; }
+}
+
+.flow-label {
+  position: absolute;
+  bottom: -18px;
+  font-size: 0.55rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Scaling Animation */
+.scale-demo {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-end;
+}
+
+.scale-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scale-instances {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.scale-instance {
+  width: 45px;
+  height: 30px;
+  border-radius: 6px;
+  background: rgba(6, 214, 160, 0.15);
+  border: 1px solid rgba(6, 214, 160, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+}
+
+.scale-instance.active {
+  background: rgba(6, 214, 160, 0.3);
+  border-color: var(--accent-cyan);
+  animation: scaleIn 0.5s ease-out both;
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.scale-label {
+  font-size: 0.65rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Fault Tolerance Animation */
+.fault-demo {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.fault-service {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  transition: all 0.5s;
+}
+
+.fault-service.ok {
+  background: rgba(6, 214, 160, 0.15);
+  border: 1px solid rgba(6, 214, 160, 0.4);
+}
+
+.fault-service.fail {
+  background: rgba(255, 0, 110, 0.15);
+  border: 1px solid rgba(255, 0, 110, 0.4);
+  animation: shake 0.5s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.fault-status {
+  font-size: 0.7rem;
+  font-family: 'Space Mono', monospace;
+  padding: 0.3rem 0.6rem;
+  border-radius: 20px;
+  margin-top: 0.4rem;
+}
+
+.fault-status.ok { color: var(--accent-cyan); background: rgba(6, 214, 160, 0.1); }
+.fault-status.fail { color: var(--accent-pink); background: rgba(255, 0, 110, 0.1); }
+
+/* ── USE CASES ── */
+.cases-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.case-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  transition: all 0.4s;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.visible .case-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.visible .case-card:nth-child(1) { transition-delay: 0.05s; }
+.visible .case-card:nth-child(2) { transition-delay: 0.1s; }
+.visible .case-card:nth-child(3) { transition-delay: 0.15s; }
+.visible .case-card:nth-child(4) { transition-delay: 0.2s; }
+.visible .case-card:nth-child(5) { transition-delay: 0.25s; }
+.visible .case-card:nth-child(6) { transition-delay: 0.3s; }
+
+.case-card:hover {
+  border-color: var(--accent-blue);
+  transform: translateY(-3px);
+}
+
+.case-card .case-icon {
+  font-size: 2.2rem;
+  margin-bottom: 1rem;
+}
+
+.case-card h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.case-card p {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.case-card .case-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.case-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(6, 214, 160, 0.08);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(6, 214, 160, 0.15);
+}
+
+/* ── IMPLEMENTATION STEPS ── */
+.steps-timeline {
+  position: relative;
+  margin-top: 2rem;
+  padding-left: 3rem;
+}
+
+.steps-timeline::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent-cyan), var(--accent-purple), var(--accent-pink));
+}
+
+.step-item {
+  position: relative;
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: all 0.5s;
+}
+
+.visible .step-item {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.visible .step-item:nth-child(1) { transition-delay: 0.1s; }
+.visible .step-item:nth-child(2) { transition-delay: 0.2s; }
+.visible .step-item:nth-child(3) { transition-delay: 0.3s; }
+.visible .step-item:nth-child(4) { transition-delay: 0.4s; }
+.visible .step-item:nth-child(5) { transition-delay: 0.5s; }
+.visible .step-item:nth-child(6) { transition-delay: 0.6s; }
+
+.step-dot {
+  position: absolute;
+  left: -2.35rem;
+  top: 0.3rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  border: 3px solid var(--bg-primary);
+}
+
+.step-item h4 {
+  font-family: 'Space Mono', monospace;
+  font-size: 1rem;
+  margin-bottom: 0.4rem;
+  color: var(--accent-cyan);
+}
+
+.step-item p {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* ── PROJECT CODE SECTION ── */
+.project-section {
+  margin-top: 2rem;
+}
+
+.file-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  margin-bottom: 0;
+}
+
+.file-tab {
+  padding: 0.7rem 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  transition: all 0.3s;
+  white-space: nowrap;
+  background: transparent;
+}
+
+.file-tab:hover {
+  color: var(--text-secondary);
+  background: rgba(255,255,255,0.02);
+}
+
+.file-tab.active {
+  color: var(--accent-cyan);
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+
+.code-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  padding: 1.5rem;
+  overflow-x: auto;
+}
+
+.code-panel pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Syntax Highlighting */
+.kw { color: var(--accent-purple); }
+.fn { color: var(--accent-blue); }
+.str { color: var(--accent-cyan); }
+.cm { color: var(--text-muted); font-style: italic; }
+.var { color: var(--accent-orange); }
+.num { color: var(--accent-yellow); }
+.tag { color: var(--accent-pink); }
+.attr { color: var(--accent-orange); }
+.op { color: var(--text-primary); }
+
+/* ── PROJECT STRUCTURE ── */
+.project-tree {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 2;
+  color: var(--text-secondary);
+}
+
+.project-tree .folder { color: var(--accent-cyan); }
+.project-tree .file { color: var(--text-muted); }
+
+/* ── DB SCHEMA ── */
+.schema-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.schema-table {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.schema-table-header {
+  background: rgba(131, 56, 236, 0.15);
+  padding: 0.8rem 1.2rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--accent-purple);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.schema-table-body {
+  padding: 0.5rem 0;
+}
+
+.schema-row {
+  padding: 0.4rem 1.2rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.schema-row .col-name { color: var(--text-primary); }
+.schema-row .col-type { color: var(--accent-cyan); font-size: 0.68rem; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 3rem 2rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+footer .footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-bottom: 1rem;
+}
+
+footer a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+footer a:hover { color: var(--accent-cyan); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  nav ul { display: none; }
+  section { padding: 4rem 1.2rem; }
+  .arch-container { padding: 1.5rem; }
+  .anim-showcase { grid-template-columns: 1fr; }
+  .compare-container { grid-template-columns: 1fr; }
+  .steps-timeline { padding-left: 2rem; }
+  .file-tab { padding: 0.5rem 0.8rem; font-size: 0.68rem; }
+}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Communication animation */
+.comm-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.comm-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.comm-service {
+  width: 65px;
+  height: 65px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  position: relative;
+}
+
+.comm-service span {
+  font-size: 0.5rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.comm-line {
+  position: relative;
+  width: 60px;
+  height: 2px;
+  background: rgba(6, 214, 160, 0.2);
+  overflow: visible;
+}
+
+.comm-line .comm-packet {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  top: -3px;
+  animation: packetMove 2s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(6, 214, 160, 0.5);
+}
+
+@keyframes packetMove {
+  0% { left: -4px; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { left: calc(100% - 4px); opacity: 0; }
+}
+
+.msg-bus {
+  width: 80%;
+  max-width: 400px;
+  height: 36px;
+  background: rgba(131, 56, 236, 0.1);
+  border: 1px solid rgba(131, 56, 236, 0.3);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--accent-purple);
+  position: relative;
+  overflow: hidden;
+}
+
+.msg-bus::after {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(131, 56, 236, 0.2), transparent);
+  animation: busScan 3s ease-in-out infinite;
+}
+
+@keyframes busScan {
+  0% { left: -40px; }
+  100% { left: calc(100% + 40px); }
+}
+
+/* Playback controls */
+.anim-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.anim-btn {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.anim-btn:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.anim-btn.active {
+  background: rgba(6, 214, 160, 0.15);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+/* ── Technologies Banner ── */
+.tech-banner {
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
+  flex-wrap: wrap;
+  margin: 3rem 0;
+  padding: 2rem;
+  background: var(--bg-card);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+
+.tech-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tech-item .tech-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.tech-item span {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.tech-php { background: rgba(119, 123, 179, 0.15); color: #787cb4; }
+.tech-html { background: rgba(227, 79, 38, 0.15); color: #e34f26; }
+.tech-css { background: rgba(38, 77, 228, 0.15); color: #264de4; }
+.tech-js { background: rgba(240, 219, 79, 0.15); color: #f0db4f; }
+.tech-pg { background: rgba(51, 103, 145, 0.15); color: #336791; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">&lt;micro<span>/</span>&gt;</div>
+  <ul>
+    <li><a href="#que-son">Qué son</a></li>
+    <li><a href="#como-funcionan">Cómo funcionan</a></li>
+    <li><a href="#animaciones">Animaciones</a></li>
+    <li><a href="#casos">Casos de uso</a></li>
+    <li><a href="#implementacion">Implementación</a></li>
+    <li><a href="#proyecto">Proyecto</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="particles" id="particles"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Guía Interactiva</div>
+    <h1>Arquitectura de<br><span class="gradient-text">Microservicios</span></h1>
+    <p>Comprende cómo dividir aplicaciones monolíticas en servicios independientes, escalables y resilientes. Con animaciones interactivas y un proyecto real en PHP + PostgreSQL.</p>
+    <div class="hero-buttons">
+      <a href="#que-son" class="btn-primary">Explorar la guía</a>
+      <a href="#proyecto" class="btn-secondary">Ver el proyecto</a>
+    </div>
+  </div>
+</section>
+
+<!-- ¿QUÉ SON? -->
+<section id="que-son">
+  <div class="section-label">01 — Definición</div>
+  <h2 class="section-title">¿Qué son los Microservicios?</h2>
+  <div class="section-desc">Los microservicios son un estilo arquitectónico que estructura una aplicación como una colección de servicios pequeños, autónomos y desplegables de forma independiente, cada uno ejecutando un proceso único y comunicándose a través de mecanismos ligeros.</div>
+
+  <div class="def-grid">
+    <div class="def-card">
+      <div class="icon cyan">◇</div>
+      <h3>Servicios Independientes</h3>
+      <p>Cada microservicio es una unidad autónoma con su propia lógica de negocio, base de datos y ciclo de vida de despliegue. Pueden desarrollarse, probarse y desplegarse sin afectar a otros servicios.</p>
+    </div>
+    <div class="def-card">
+      <div class="icon blue">⟡</div>
+      <h3>Comunicación Ligera</h3>
+      <p>Los servicios se comunican entre sí mediante APIs REST, mensajería asíncrona (RabbitMQ, Kafka) o gRPC. No comparten código ni estado, lo que garantiza bajo acoplamiento.</p>
+    </div>
+    <div class="def-card">
+      <div class="icon purple">⬡</div>
+      <h3>Responsabilidad Única</h3>
+      <p>Cada servicio se enfoca en una sola capacidad de negocio (usuarios, pagos, inventario). Esto permite que equipos pequeños gestionen servicios específicos con total autonomía.</p>
+    </div>
+    <div class="def-card">
+      <div class="icon orange">△</div>
+      <h3>Tecnología Heterogénea</h3>
+      <p>Cada servicio puede usar el lenguaje, framework y base de datos más adecuados para su función. Un servicio en PHP, otro en Go, otro en Node.js — todos coexistiendo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ¿PARA QUÉ SIRVEN? -->
+<section id="para-que-sirven">
+  <div class="section-label">02 — Propósito</div>
+  <h2 class="section-title">¿Para qué sirven?</h2>
+  <div class="section-desc">Los microservicios resuelven los problemas inherentes a las arquitecturas monolíticas cuando las aplicaciones crecen en complejidad y escala.</div>
+
+  <div class="compare-container">
+    <div class="compare-card">
+      <h3>🧱 Monolito</h3>
+      <div class="compare-item"><span class="dot red"></span> Todo el código en un solo despliegue</div>
+      <div class="compare-item"><span class="dot red"></span> Un fallo afecta toda la aplicación</div>
+      <div class="compare-item"><span class="dot red"></span> Escalar requiere duplicar todo</div>
+      <div class="compare-item"><span class="dot red"></span> Equipos bloqueados por dependencias</div>
+      <div class="compare-item"><span class="dot red"></span> Tecnología fija para todo el proyecto</div>
+      <div class="compare-item"><span class="dot red"></span> Despliegues largos y riesgosos</div>
+    </div>
+    <div class="compare-vs">VS</div>
+    <div class="compare-card right">
+      <h3>⚡ Microservicios</h3>
+      <div class="compare-item"><span class="dot green"></span> Servicios desplegados independientemente</div>
+      <div class="compare-item"><span class="dot green"></span> Fallos aislados por servicio</div>
+      <div class="compare-item"><span class="dot green"></span> Escalar solo lo que necesitas</div>
+      <div class="compare-item"><span class="dot green"></span> Equipos autónomos por servicio</div>
+      <div class="compare-item"><span class="dot green"></span> Libertad tecnológica por servicio</div>
+      <div class="compare-item"><span class="dot green"></span> Despliegues rápidos y frecuentes</div>
+    </div>
+  </div>
+</section>
+
+<!-- ¿CÓMO FUNCIONAN? -->
+<section id="como-funcionan">
+  <div class="section-label">03 — Arquitectura</div>
+  <h2 class="section-title">¿Cómo funcionan?</h2>
+  <div class="section-desc">La arquitectura de microservicios conecta clientes con servicios a través de un API Gateway que enruta, autentica y balancea las peticiones.</div>
+
+  <div class="arch-container">
+    <div class="arch-diagram">
+      <!-- Client Layer -->
+      <div class="arch-client">
+        <div class="client-box">🌐 Web App</div>
+        <div class="client-box">📱 Mobile App</div>
+        <div class="client-box">🖥️ Desktop</div>
+        <div class="client-box">🔗 API Externa</div>
+      </div>
+
+      <div class="arch-arrow"><span>HTTP / HTTPS</span></div>
+
+      <!-- API Gateway -->
+      <div class="api-gateway">
+        <h4>⟐ API Gateway</h4>
+        <p>Autenticación • Enrutamiento • Rate Limiting • Load Balancing</p>
+      </div>
+
+      <div class="arch-arrow"><span>REST / gRPC / Events</span></div>
+
+      <!-- Services -->
+      <div class="services-grid">
+        <div class="service-node">
+          <div class="svc-icon">👤</div>
+          <div class="svc-name">Usuarios</div>
+          <div class="svc-tech">PHP 8.3</div>
+        </div>
+        <div class="service-node">
+          <div class="svc-icon">📦</div>
+          <div class="svc-name">Productos</div>
+          <div class="svc-tech">PHP 8.3</div>
+        </div>
+        <div class="service-node">
+          <div class="svc-icon">🛒</div>
+          <div class="svc-name">Pedidos</div>
+          <div class="svc-tech">PHP 8.3</div>
+        </div>
+        <div class="service-node">
+          <div class="svc-icon">💳</div>
+          <div class="svc-name">Pagos</div>
+          <div class="svc-tech">PHP 8.3</div>
+        </div>
+        <div class="service-node">
+          <div class="svc-icon">📊</div>
+          <div class="svc-name">Inventario</div>
+          <div class="svc-tech">PHP 8.3</div>
+        </div>
+      </div>
+
+      <div class="arch-arrow"><span>TCP / SQL</span></div>
+
+      <!-- Database Layer -->
+      <div class="db-layer">
+        <div class="db-node">
+          <div class="db-icon">🗄️</div>
+          <div class="db-name">users_db</div>
+        </div>
+        <div class="db-node">
+          <div class="db-icon">🗄️</div>
+          <div class="db-name">products_db</div>
+        </div>
+        <div class="db-node">
+          <div class="db-icon">🗄️</div>
+          <div class="db-name">orders_db</div>
+        </div>
+        <div class="db-node">
+          <div class="db-icon">🗄️</div>
+          <div class="db-name">payments_db</div>
+        </div>
+        <div class="db-node">
+          <div class="db-icon">🗄️</div>
+          <div class="db-name">inventory_db</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANIMACIONES -->
+<section id="animaciones">
+  <div class="section-label">04 — Visualización</div>
+  <h2 class="section-title">Animaciones Interactivas</h2>
+  <div class="section-desc">Visualiza los conceptos clave de los microservicios con animaciones que muestran cómo fluyen las peticiones, se escalan los servicios y se manejan los fallos.</div>
+
+  <div class="anim-showcase">
+    <!-- Request Flow -->
+    <div class="anim-box">
+      <h4>Flujo de una Petición</h4>
+      <div class="anim-desc">Cómo viaja una petición desde el cliente hasta la base de datos</div>
+      <div class="anim-area">
+        <div class="flow-demo">
+          <div class="flow-node client-n">👤<span class="flow-label">Cliente</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node gateway-n">⟐<span class="flow-label">Gateway</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node service-n">⚙️<span class="flow-label">Servicio</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node db-n">🗄️<span class="flow-label">Base de datos</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Communication Patterns -->
+    <div class="anim-box">
+      <h4>Comunicación entre Servicios</h4>
+      <div class="anim-desc">Los servicios intercambian datos mediante un bus de mensajes</div>
+      <div class="anim-area">
+        <div class="comm-demo">
+          <div class="comm-row">
+            <div class="comm-service">👤<span>Users</span></div>
+            <div class="comm-line"><div class="comm-packet"></div></div>
+            <div class="comm-service">📦<span>Products</span></div>
+            <div class="comm-line"><div class="comm-packet" style="animation-delay:0.5s"></div></div>
+            <div class="comm-service">🛒<span>Orders</span></div>
+          </div>
+          <div class="msg-bus">📡 Message Bus (RabbitMQ / Kafka)</div>
+          <div class="comm-row">
+            <div class="comm-service">💳<span>Payments</span></div>
+            <div class="comm-line"><div class="comm-packet" style="animation-delay:1s"></div></div>
+            <div class="comm-service">📊<span>Inventory</span></div>
+            <div class="comm-line"><div class="comm-packet" style="animation-delay:1.5s"></div></div>
+            <div class="comm-service">📧<span>Notif.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scaling -->
+    <div class="anim-box">
+      <h4>Escalabilidad Independiente</h4>
+      <div class="anim-desc">Cada servicio escala según su carga, sin afectar a los demás</div>
+      <div class="anim-area">
+        <div class="scale-demo" id="scaleDemo">
+          <div class="scale-group">
+            <div class="scale-instances" id="scale-users">
+              <div class="scale-instance active">👤</div>
+            </div>
+            <div class="scale-label">Users<br>×1</div>
+          </div>
+          <div class="scale-group">
+            <div class="scale-instances" id="scale-orders">
+              <div class="scale-instance active">🛒</div>
+              <div class="scale-instance active" style="animation-delay:0.2s">🛒</div>
+              <div class="scale-instance active" style="animation-delay:0.4s">🛒</div>
+            </div>
+            <div class="scale-label">Orders<br>×3</div>
+          </div>
+          <div class="scale-group">
+            <div class="scale-instances" id="scale-payments">
+              <div class="scale-instance active">💳</div>
+              <div class="scale-instance active" style="animation-delay:0.3s">💳</div>
+            </div>
+            <div class="scale-label">Payments<br>×2</div>
+          </div>
+          <div class="scale-group">
+            <div class="scale-instances" id="scale-products">
+              <div class="scale-instance active">📦</div>
+            </div>
+            <div class="scale-label">Products<br>×1</div>
+          </div>
+        </div>
+      </div>
+      <div class="anim-controls">
+        <button class="anim-btn" onclick="simulateScale('low')">Carga baja</button>
+        <button class="anim-btn active" onclick="simulateScale('medium')">Carga media</button>
+        <button class="anim-btn" onclick="simulateScale('high')">Carga alta</button>
+      </div>
+    </div>
+
+    <!-- Fault Tolerance -->
+    <div class="anim-box">
+      <h4>Tolerancia a Fallos</h4>
+      <div class="anim-desc">Si un servicio falla, los demás continúan operando normalmente</div>
+      <div class="anim-area">
+        <div class="fault-demo" id="faultDemo">
+          <div style="text-align:center">
+            <div class="fault-service ok" id="fault-users">👤</div>
+            <div class="fault-status ok">OK</div>
+          </div>
+          <div style="text-align:center">
+            <div class="fault-service ok" id="fault-orders">🛒</div>
+            <div class="fault-status ok">OK</div>
+          </div>
+          <div style="text-align:center">
+            <div class="fault-service ok" id="fault-payments">💳</div>
+            <div class="fault-status ok">OK</div>
+          </div>
+          <div style="text-align:center">
+            <div class="fault-service ok" id="fault-inv">📊</div>
+            <div class="fault-status ok">OK</div>
+          </div>
+        </div>
+      </div>
+      <div class="anim-controls">
+        <button class="anim-btn" onclick="simulateFault('none')">Todo OK</button>
+        <button class="anim-btn" onclick="simulateFault('payments')">Fallo Pagos</button>
+        <button class="anim-btn" onclick="simulateFault('orders')">Fallo Pedidos</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASOS DE USO -->
+<section id="casos">
+  <div class="section-label">05 — Mundo Real</div>
+  <h2 class="section-title">Casos de Uso y Ejemplos</h2>
+  <div class="section-desc">Las empresas más grandes del mundo usan microservicios para manejar millones de peticiones. Estos son algunos escenarios donde brillan.</div>
+
+  <div class="cases-grid">
+    <div class="case-card">
+      <div class="case-icon">🛍️</div>
+      <h4>E-Commerce</h4>
+      <p>Catálogo, carrito, pagos, envíos y notificaciones como servicios independientes. Si el servicio de recomendaciones cae, las compras siguen funcionando.</p>
+      <div class="case-services">
+        <span class="case-tag">catálogo</span>
+        <span class="case-tag">carrito</span>
+        <span class="case-tag">pagos</span>
+        <span class="case-tag">envíos</span>
+        <span class="case-tag">recomendaciones</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">🎬</div>
+      <h4>Streaming de Video</h4>
+      <p>Netflix, Disney+: codificación de video, gestión de usuarios, recomendaciones y streaming, cada uno escalando según la demanda.</p>
+      <div class="case-services">
+        <span class="case-tag">encoding</span>
+        <span class="case-tag">streaming</span>
+        <span class="case-tag">perfiles</span>
+        <span class="case-tag">recomendaciones</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">🏦</div>
+      <h4>Banca Digital</h4>
+      <p>Cuentas, transferencias, préstamos y seguridad como servicios aislados. Cumplimiento regulatorio aplicado por servicio.</p>
+      <div class="case-services">
+        <span class="case-tag">cuentas</span>
+        <span class="case-tag">transferencias</span>
+        <span class="case-tag">préstamos</span>
+        <span class="case-tag">KYC</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">🚗</div>
+      <h4>Transporte (Uber, Lyft)</h4>
+      <p>Geolocalización, matching conductor-pasajero, pricing dinámico y pagos operando a escala global con diferentes cargas.</p>
+      <div class="case-services">
+        <span class="case-tag">geolocalización</span>
+        <span class="case-tag">matching</span>
+        <span class="case-tag">pricing</span>
+        <span class="case-tag">pagos</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">🏥</div>
+      <h4>Salud Digital</h4>
+      <p>Historiales clínicos, citas, telemedicina y facturación. Datos sensibles aislados con seguridad específica por servicio.</p>
+      <div class="case-services">
+        <span class="case-tag">pacientes</span>
+        <span class="case-tag">citas</span>
+        <span class="case-tag">historiales</span>
+        <span class="case-tag">facturación</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-icon">📱</div>
+      <h4>Redes Sociales</h4>
+      <p>Feed, mensajería, notificaciones, búsqueda y multimedia. Cada feature escala independientemente según el engagement.</p>
+      <div class="case-services">
+        <span class="case-tag">feed</span>
+        <span class="case-tag">mensajería</span>
+        <span class="case-tag">notificaciones</span>
+        <span class="case-tag">media</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IMPLEMENTACIÓN -->
+<section id="implementacion">
+  <div class="section-label">06 — Proceso</div>
+  <h2 class="section-title">¿Cómo se implementan?</h2>
+  <div class="section-desc">Llevar microservicios a producción requiere un enfoque metódico. Estos son los pasos clave para implementarlos correctamente.</div>
+
+  <div class="steps-timeline">
+    <div class="step-item">
+      <div class="step-dot"></div>
+      <h4>1. Identificar dominios de negocio</h4>
+      <p>Usa Domain-Driven Design (DDD) para definir los bounded contexts. Cada contexto se convierte en un microservicio potencial: usuarios, productos, pagos, etc. El objetivo es que cada servicio tenga una responsabilidad clara y cohesiva.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-dot"></div>
+      <h4>2. Definir contratos de API</h4>
+      <p>Antes de escribir código, diseña las APIs que usarán los servicios para comunicarse. Usa OpenAPI/Swagger para documentar endpoints REST. Define formatos de mensajes para comunicación asíncrona. Los contratos son el "acuerdo" entre servicios.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-dot"></div>
+      <h4>3. Elegir patrones de comunicación</h4>
+      <p>REST para consultas síncronas simples. gRPC para comunicación de alto rendimiento. Colas de mensajes (RabbitMQ, Kafka) para operaciones asíncronas y event-driven. Elige según la necesidad de cada interacción.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-dot"></div>
+      <h4>4. Base de datos por servicio</h4>
+      <p>Cada servicio gestiona su propia base de datos (patrón Database per Service). Esto elimina el acoplamiento a nivel de datos. Usa PostgreSQL, MongoDB, Redis o cualquier tecnología adecuada para cada caso.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-dot"></div>
+      <h4>5. Contenedorizar con Docker</h4>
+      <p>Empaqueta cada servicio en un contenedor Docker con su propio Dockerfile. Usa Docker Compose para desarrollo local. Esto garantiza consistencia entre entornos y facilita el despliegue.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-dot"></div>
+      <h4>6. Orquestar y monitorear</h4>
+      <p>Despliega con Kubernetes para orquestación. Implementa health checks, circuit breakers, service discovery y distributed tracing. Monitorea con Prometheus + Grafana. Centraliza logs con ELK Stack.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROYECTO PRÁCTICO -->
+<section id="proyecto">
+  <div class="section-label">07 — Proyecto</div>
+  <h2 class="section-title">Proyecto: E-Commerce con PHP + PostgreSQL</h2>
+  <div class="section-desc">Un ejemplo completo de arquitectura de microservicios implementado con PHP, HTML, CSS, JavaScript y PostgreSQL. Cada servicio es independiente con su propia base de datos.</div>
+
+  <!-- Tech Banner -->
+  <div class="tech-banner">
+    <div class="tech-item">
+      <div class="tech-icon tech-php">PHP</div>
+      <span>Backend</span>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon tech-html">&lt;/&gt;</div>
+      <span>HTML5</span>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon tech-css">#</div>
+      <span>CSS3</span>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon tech-js">JS</div>
+      <span>JavaScript</span>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon tech-pg">PG</div>
+      <span>PostgreSQL</span>
+    </div>
+  </div>
+
+  <!-- Project Structure -->
+  <div class="project-tree">
+    <span class="folder">📁 microservices-ecommerce/</span><br>
+    ├── <span class="folder">📁 gateway/</span><br>
+    │&nbsp;&nbsp; ├── <span class="file">index.php</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--text-muted)">← API Gateway principal</span><br>
+    │&nbsp;&nbsp; └── <span class="file">Router.php</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--text-muted)">← Enrutador de servicios</span><br>
+    ├── <span class="folder">📁 services/</span><br>
+    │&nbsp;&nbsp; ├── <span class="folder">📁 users/</span><br>
+    │&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">UserController.php</span><br>
+    │&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">UserModel.php</span><br>
+    │&nbsp;&nbsp; │&nbsp;&nbsp; └── <span class="file">database.sql</span><br>
+    │&nbsp;&nbsp; ├── <span class="folder">📁 products/</span><br>
+    │&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">ProductController.php</span><br>
+    │&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">ProductModel.php</span><br>
+    │&nbsp;&nbsp; │&nbsp;&nbsp; └── <span class="file">database.sql</span><br>
+    │&nbsp;&nbsp; └── <span class="folder">📁 orders/</span><br>
+    │&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ├── <span class="file">OrderController.php</span><br>
+    │&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ├── <span class="file">OrderModel.php</span><br>
+    │&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; └── <span class="file">database.sql</span><br>
+    ├── <span class="folder">📁 frontend/</span><br>
+    │&nbsp;&nbsp; ├── <span class="file">index.html</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--text-muted)">← Interfaz de usuario</span><br>
+    │&nbsp;&nbsp; ├── <span class="file">styles.css</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--text-muted)">← Estilos</span><br>
+    │&nbsp;&nbsp; └── <span class="file">app.js</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--text-muted)">← Lógica del cliente</span><br>
+    ├── <span class="file">docker-compose.yml</span>&nbsp;&nbsp;<span style="color:var(--text-muted)">← Orquestación</span><br>
+    └── <span class="file">README.md</span>
+  </div>
+
+  <!-- Database Schema -->
+  <h3 style="font-family:'Space Mono',monospace; font-size:1rem; margin-bottom:1rem; color:var(--accent-purple);">📐 Esquema de Base de Datos (PostgreSQL)</h3>
+
+  <div class="schema-grid">
+    <div class="schema-table">
+      <div class="schema-table-header">🗄️ users_db.users</div>
+      <div class="schema-table-body">
+        <div class="schema-row"><span class="col-name">id</span><span class="col-type">SERIAL PK</span></div>
+        <div class="schema-row"><span class="col-name">name</span><span class="col-type">VARCHAR(100)</span></div>
+        <div class="schema-row"><span class="col-name">email</span><span class="col-type">VARCHAR(150) UNIQUE</span></div>
+        <div class="schema-row"><span class="col-name">password_hash</span><span class="col-type">VARCHAR(255)</span></div>
+        <div class="schema-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+    <div class="schema-table">
+      <div class="schema-table-header">🗄️ products_db.products</div>
+      <div class="schema-table-body">
+        <div class="schema-row"><span class="col-name">id</span><span class="col-type">SERIAL PK</span></div>
+        <div class="schema-row"><span class="col-name">name</span><span class="col-type">VARCHAR(200)</span></div>
+        <div class="schema-row"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+        <div class="schema-row"><span class="col-name">price</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="schema-row"><span class="col-name">stock</span><span class="col-type">INTEGER</span></div>
+        <div class="schema-row"><span class="col-name">category</span><span class="col-type">VARCHAR(100)</span></div>
+      </div>
+    </div>
+    <div class="schema-table">
+      <div class="schema-table-header">🗄️ orders_db.orders</div>
+      <div class="schema-table-body">
+        <div class="schema-row"><span class="col-name">id</span><span class="col-type">SERIAL PK</span></div>
+        <div class="schema-row"><span class="col-name">user_id</span><span class="col-type">INTEGER</span></div>
+        <div class="schema-row"><span class="col-name">total</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="schema-row"><span class="col-name">status</span><span class="col-type">VARCHAR(50)</span></div>
+        <div class="schema-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+    <div class="schema-table">
+      <div class="schema-table-header">🗄️ orders_db.order_items</div>
+      <div class="schema-table-body">
+        <div class="schema-row"><span class="col-name">id</span><span class="col-type">SERIAL PK</span></div>
+        <div class="schema-row"><span class="col-name">order_id</span><span class="col-type">INTEGER FK</span></div>
+        <div class="schema-row"><span class="col-name">product_id</span><span class="col-type">INTEGER</span></div>
+        <div class="schema-row"><span class="col-name">quantity</span><span class="col-type">INTEGER</span></div>
+        <div class="schema-row"><span class="col-name">unit_price</span><span class="col-type">DECIMAL(10,2)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code Files -->
+  <h3 style="font-family:'Space Mono',monospace; font-size:1rem; margin:2rem 0 1rem; color:var(--accent-cyan);">💻 Código del Proyecto</h3>
+
+  <div class="project-section">
+    <div class="file-tabs">
+      <button class="file-tab active" onclick="showTab('gateway')">gateway/index.php</button>
+      <button class="file-tab" onclick="showTab('router')">gateway/Router.php</button>
+      <button class="file-tab" onclick="showTab('user-model')">UserModel.php</button>
+      <button class="file-tab" onclick="showTab('user-ctrl')">UserController.php</button>
+      <button class="file-tab" onclick="showTab('product-model')">ProductModel.php</button>
+      <button class="file-tab" onclick="showTab('product-ctrl')">ProductController.php</button>
+      <button class="file-tab" onclick="showTab('order-model')">OrderModel.php</button>
+      <button class="file-tab" onclick="showTab('order-ctrl')">OrderController.php</button>
+      <button class="file-tab" onclick="showTab('frontend-html')">index.html</button>
+      <button class="file-tab" onclick="showTab('frontend-css')">styles.css</button>
+      <button class="file-tab" onclick="showTab('frontend-js')">app.js</button>
+      <button class="file-tab" onclick="showTab('docker')">docker-compose.yml</button>
+      <button class="file-tab" onclick="showTab('sql')">database.sql</button>
+    </div>
+
+    <div class="code-panel">
+      <!-- GATEWAY -->
+      <pre id="code-gateway"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * API Gateway — Punto de entrada principal
+ * Recibe TODAS las peticiones y las enruta al microservicio correspondiente
+ */</span>
+
+<span class="kw">declare</span>(<span class="str">strict_types=1</span>);
+
+<span class="cm">// Headers CORS para permitir peticiones del frontend</span>
+<span class="fn">header</span>(<span class="str">'Content-Type: application/json'</span>);
+<span class="fn">header</span>(<span class="str">'Access-Control-Allow-Origin: *'</span>);
+<span class="fn">header</span>(<span class="str">'Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS'</span>);
+<span class="fn">header</span>(<span class="str">'Access-Control-Allow-Headers: Content-Type, Authorization'</span>);
+
+<span class="kw">if</span> (<span class="var">$_SERVER</span>[<span class="str">'REQUEST_METHOD'</span>] === <span class="str">'OPTIONS'</span>) {
+    <span class="fn">http_response_code</span>(<span class="num">200</span>);
+    <span class="kw">exit</span>;
+}
+
+<span class="kw">require_once</span> <span class="fn">__DIR__</span> . <span class="str">'/Router.php'</span>;
+
+<span class="var">$router</span> = <span class="kw">new</span> <span class="fn">Router</span>();
+
+<span class="cm">// ─── Registrar rutas hacia cada microservicio ───</span>
+
+<span class="cm">// Servicio de Usuarios (puerto 8001)</span>
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>,  <span class="str">'/api/users'</span>,      <span class="str">'http://users-service:8001'</span>);
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'POST'</span>, <span class="str">'/api/users'</span>,      <span class="str">'http://users-service:8001'</span>);
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>,  <span class="str">'/api/users/{id}'</span>, <span class="str">'http://users-service:8001'</span>);
+
+<span class="cm">// Servicio de Productos (puerto 8002)</span>
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>,  <span class="str">'/api/products'</span>,      <span class="str">'http://products-service:8002'</span>);
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'POST'</span>, <span class="str">'/api/products'</span>,      <span class="str">'http://products-service:8002'</span>);
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>,  <span class="str">'/api/products/{id}'</span>, <span class="str">'http://products-service:8002'</span>);
+
+<span class="cm">// Servicio de Pedidos (puerto 8003)</span>
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>,  <span class="str">'/api/orders'</span>,      <span class="str">'http://orders-service:8003'</span>);
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'POST'</span>, <span class="str">'/api/orders'</span>,      <span class="str">'http://orders-service:8003'</span>);
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>,  <span class="str">'/api/orders/{id}'</span>, <span class="str">'http://orders-service:8003'</span>);
+
+<span class="cm">// Health check del gateway</span>
+<span class="var">$router</span>-><span class="fn">addRoute</span>(<span class="str">'GET'</span>, <span class="str">'/api/health'</span>, <span class="kw">null</span>);
+
+<span class="cm">// ─── Procesar la petición entrante ───</span>
+<span class="var">$method</span>  = <span class="var">$_SERVER</span>[<span class="str">'REQUEST_METHOD'</span>];
+<span class="var">$path</span>    = <span class="fn">parse_url</span>(<span class="var">$_SERVER</span>[<span class="str">'REQUEST_URI'</span>], <span class="num">PHP_URL_PATH</span>);
+<span class="var">$body</span>    = <span class="fn">json_decode</span>(<span class="fn">file_get_contents</span>(<span class="str">'php://input'</span>), <span class="kw">true</span>);
+
+<span class="kw">try</span> {
+    <span class="var">$response</span> = <span class="var">$router</span>-><span class="fn">dispatch</span>(<span class="var">$method</span>, <span class="var">$path</span>, <span class="var">$body</span>);
+    <span class="fn">http_response_code</span>(<span class="var">$response</span>[<span class="str">'status'</span>]);
+    <span class="kw">echo</span> <span class="fn">json_encode</span>(<span class="var">$response</span>[<span class="str">'data'</span>]);
+} <span class="kw">catch</span> (<span class="fn">Exception</span> <span class="var">$e</span>) {
+    <span class="fn">http_response_code</span>(<span class="num">500</span>);
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([
+        <span class="str">'error'</span>   => <span class="str">'Gateway Error'</span>,
+        <span class="str">'message'</span> => <span class="var">$e</span>-><span class="fn">getMessage</span>()
+    ]);
+}</pre>
+
+      <!-- ROUTER -->
+      <pre id="code-router" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Router del API Gateway
+ * Reenvía peticiones HTTP al microservicio correspondiente
+ * Implementa Circuit Breaker básico y logging
+ */</span>
+
+<span class="kw">class</span> <span class="fn">Router</span>
+{
+    <span class="kw">private array</span> <span class="var">$routes</span> = [];
+    <span class="kw">private array</span> <span class="var">$circuitBreaker</span> = [];
+
+    <span class="cm">/**
+     * Registra una ruta y su servicio destino
+     */</span>
+    <span class="kw">public function</span> <span class="fn">addRoute</span>(
+        <span class="kw">string</span> <span class="var">$method</span>,
+        <span class="kw">string</span> <span class="var">$pattern</span>,
+        <span class="kw">?string</span> <span class="var">$serviceUrl</span>
+    ): <span class="kw">void</span> {
+        <span class="var">$this</span>-><span class="var">routes</span>[] = [
+            <span class="str">'method'</span>     => <span class="var">$method</span>,
+            <span class="str">'pattern'</span>    => <span class="var">$pattern</span>,
+            <span class="str">'serviceUrl'</span> => <span class="var">$serviceUrl</span>,
+        ];
+    }
+
+    <span class="cm">/**
+     * Despacha la petición al servicio correcto
+     */</span>
+    <span class="kw">public function</span> <span class="fn">dispatch</span>(
+        <span class="kw">string</span> <span class="var">$method</span>,
+        <span class="kw">string</span> <span class="var">$path</span>,
+        <span class="kw">?array</span> <span class="var">$body</span>
+    ): <span class="kw">array</span> {
+        <span class="cm">// Health check del gateway</span>
+        <span class="kw">if</span> (<span class="var">$path</span> === <span class="str">'/api/health'</span>) {
+            <span class="kw">return</span> [
+                <span class="str">'status'</span> => <span class="num">200</span>,
+                <span class="str">'data'</span>   => [
+                    <span class="str">'gateway'</span>  => <span class="str">'ok'</span>,
+                    <span class="str">'time'</span>     => <span class="fn">date</span>(<span class="str">'c'</span>),
+                    <span class="str">'services'</span> => <span class="var">$this</span>-><span class="fn">checkServices</span>()
+                ]
+            ];
+        }
+
+        <span class="cm">// Buscar la ruta que coincida</span>
+        <span class="kw">foreach</span> (<span class="var">$this</span>-><span class="var">routes</span> <span class="kw">as</span> <span class="var">$route</span>) {
+            <span class="kw">if</span> (<span class="var">$route</span>[<span class="str">'method'</span>] !== <span class="var">$method</span>) <span class="kw">continue</span>;
+
+            <span class="var">$regex</span> = <span class="fn">preg_replace</span>(
+                <span class="str">'/\{(\w+)\}/'</span>,
+                <span class="str">'(?P&lt;\1&gt;[^/]+)'</span>,
+                <span class="var">$route</span>[<span class="str">'pattern'</span>]
+            );
+
+            <span class="kw">if</span> (<span class="fn">preg_match</span>(<span class="str">"#^{$regex}$#"</span>, <span class="var">$path</span>, <span class="var">$matches</span>)) {
+                <span class="kw">return</span> <span class="var">$this</span>-><span class="fn">forwardRequest</span>(
+                    <span class="var">$route</span>[<span class="str">'serviceUrl'</span>],
+                    <span class="var">$method</span>,
+                    <span class="var">$path</span>,
+                    <span class="var">$body</span>
+                );
+            }
+        }
+
+        <span class="kw">return</span> [<span class="str">'status'</span> => <span class="num">404</span>, <span class="str">'data'</span> => [<span class="str">'error'</span> => <span class="str">'Ruta no encontrada'</span>]];
+    }
+
+    <span class="cm">/**
+     * Reenvía la petición HTTP al microservicio via cURL
+     */</span>
+    <span class="kw">private function</span> <span class="fn">forwardRequest</span>(
+        <span class="kw">string</span> <span class="var">$serviceUrl</span>,
+        <span class="kw">string</span> <span class="var">$method</span>,
+        <span class="kw">string</span> <span class="var">$path</span>,
+        <span class="kw">?array</span> <span class="var">$body</span>
+    ): <span class="kw">array</span> {
+        <span class="var">$url</span> = <span class="var">$serviceUrl</span> . <span class="var">$path</span>;
+
+        <span class="var">$ch</span> = <span class="fn">curl_init</span>(<span class="var">$url</span>);
+        <span class="fn">curl_setopt_array</span>(<span class="var">$ch</span>, [
+            <span class="num">CURLOPT_RETURNTRANSFER</span> => <span class="kw">true</span>,
+            <span class="num">CURLOPT_TIMEOUT</span>        => <span class="num">10</span>,
+            <span class="num">CURLOPT_CUSTOMREQUEST</span>  => <span class="var">$method</span>,
+            <span class="num">CURLOPT_HTTPHEADER</span>     => [<span class="str">'Content-Type: application/json'</span>],
+        ]);
+
+        <span class="kw">if</span> (<span class="var">$body</span> && <span class="fn">in_array</span>(<span class="var">$method</span>, [<span class="str">'POST'</span>, <span class="str">'PUT'</span>])) {
+            <span class="fn">curl_setopt</span>(<span class="var">$ch</span>, <span class="num">CURLOPT_POSTFIELDS</span>, <span class="fn">json_encode</span>(<span class="var">$body</span>));
+        }
+
+        <span class="var">$response</span> = <span class="fn">curl_exec</span>(<span class="var">$ch</span>);
+        <span class="var">$httpCode</span> = <span class="fn">curl_getinfo</span>(<span class="var">$ch</span>, <span class="num">CURLINFO_HTTP_CODE</span>);
+        <span class="fn">curl_close</span>(<span class="var">$ch</span>);
+
+        <span class="kw">if</span> (<span class="var">$response</span> === <span class="kw">false</span>) {
+            <span class="kw">return</span> [
+                <span class="str">'status'</span> => <span class="num">503</span>,
+                <span class="str">'data'</span>   => [<span class="str">'error'</span> => <span class="str">'Servicio no disponible'</span>]
+            ];
+        }
+
+        <span class="kw">return</span> [
+            <span class="str">'status'</span> => <span class="var">$httpCode</span>,
+            <span class="str">'data'</span>   => <span class="fn">json_decode</span>(<span class="var">$response</span>, <span class="kw">true</span>) ?? []
+        ];
+    }
+
+    <span class="cm">/**
+     * Verifica el estado de salud de cada servicio
+     */</span>
+    <span class="kw">private function</span> <span class="fn">checkServices</span>(): <span class="kw">array</span>
+    {
+        <span class="var">$services</span> = [
+            <span class="str">'users'</span>    => <span class="str">'http://users-service:8001/health'</span>,
+            <span class="str">'products'</span> => <span class="str">'http://products-service:8002/health'</span>,
+            <span class="str">'orders'</span>   => <span class="str">'http://orders-service:8003/health'</span>,
+        ];
+
+        <span class="var">$results</span> = [];
+        <span class="kw">foreach</span> (<span class="var">$services</span> <span class="kw">as</span> <span class="var">$name</span> => <span class="var">$url</span>) {
+            <span class="var">$ch</span> = <span class="fn">curl_init</span>(<span class="var">$url</span>);
+            <span class="fn">curl_setopt_array</span>(<span class="var">$ch</span>, [
+                <span class="num">CURLOPT_RETURNTRANSFER</span> => <span class="kw">true</span>,
+                <span class="num">CURLOPT_TIMEOUT</span>        => <span class="num">3</span>,
+            ]);
+            <span class="var">$result</span> = <span class="fn">curl_exec</span>(<span class="var">$ch</span>);
+            <span class="var">$results</span>[<span class="var">$name</span>] = <span class="var">$result</span> !== <span class="kw">false</span> ? <span class="str">'healthy'</span> : <span class="str">'down'</span>;
+            <span class="fn">curl_close</span>(<span class="var">$ch</span>);
+        }
+        <span class="kw">return</span> <span class="var">$results</span>;
+    }
+}</pre>
+
+      <!-- USER MODEL -->
+      <pre id="code-user-model" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Modelo de Usuarios — Microservicio de Usuarios
+ * Cada microservicio tiene su PROPIA conexión a su propia base de datos
+ * Patrón: Database per Service
+ */</span>
+
+<span class="kw">class</span> <span class="fn">UserModel</span>
+{
+    <span class="kw">private</span> <span class="fn">PDO</span> <span class="var">$db</span>;
+
+    <span class="kw">public function</span> <span class="fn">__construct</span>()
+    {
+        <span class="cm">// Cada servicio se conecta a SU propia base de datos PostgreSQL</span>
+        <span class="var">$host</span> = <span class="fn">getenv</span>(<span class="str">'DB_HOST'</span>) ?: <span class="str">'users-db'</span>;
+        <span class="var">$port</span> = <span class="fn">getenv</span>(<span class="str">'DB_PORT'</span>) ?: <span class="str">'5432'</span>;
+        <span class="var">$name</span> = <span class="fn">getenv</span>(<span class="str">'DB_NAME'</span>) ?: <span class="str">'users_db'</span>;
+        <span class="var">$user</span> = <span class="fn">getenv</span>(<span class="str">'DB_USER'</span>) ?: <span class="str">'postgres'</span>;
+        <span class="var">$pass</span> = <span class="fn">getenv</span>(<span class="str">'DB_PASS'</span>) ?: <span class="str">'secret'</span>;
+
+        <span class="var">$dsn</span> = <span class="str">"pgsql:host={$host};port={$port};dbname={$name}"</span>;
+
+        <span class="var">$this</span>-><span class="var">db</span> = <span class="kw">new</span> <span class="fn">PDO</span>(<span class="var">$dsn</span>, <span class="var">$user</span>, <span class="var">$pass</span>, [
+            <span class="fn">PDO</span>::<span class="num">ATTR_ERRMODE</span>            => <span class="fn">PDO</span>::<span class="num">ERRMODE_EXCEPTION</span>,
+            <span class="fn">PDO</span>::<span class="num">ATTR_DEFAULT_FETCH_MODE</span> => <span class="fn">PDO</span>::<span class="num">FETCH_ASSOC</span>,
+        ]);
+    }
+
+    <span class="cm">/** Obtener todos los usuarios */</span>
+    <span class="kw">public function</span> <span class="fn">getAll</span>(): <span class="kw">array</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">query</span>(
+            <span class="str">'SELECT id, name, email, created_at FROM users ORDER BY id'</span>
+        );
+        <span class="kw">return</span> <span class="var">$stmt</span>-><span class="fn">fetchAll</span>();
+    }
+
+    <span class="cm">/** Obtener usuario por ID */</span>
+    <span class="kw">public function</span> <span class="fn">getById</span>(<span class="kw">int</span> <span class="var">$id</span>): <span class="kw">?array</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(
+            <span class="str">'SELECT id, name, email, created_at FROM users WHERE id = :id'</span>
+        );
+        <span class="var">$stmt</span>-><span class="fn">execute</span>([<span class="str">'id'</span> => <span class="var">$id</span>]);
+        <span class="var">$user</span> = <span class="var">$stmt</span>-><span class="fn">fetch</span>();
+        <span class="kw">return</span> <span class="var">$user</span> ?: <span class="kw">null</span>;
+    }
+
+    <span class="cm">/** Crear un nuevo usuario */</span>
+    <span class="kw">public function</span> <span class="fn">create</span>(<span class="kw">array</span> <span class="var">$data</span>): <span class="kw">array</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(<span class="str">'
+            INSERT INTO users (name, email, password_hash)
+            VALUES (:name, :email, :password_hash)
+            RETURNING id, name, email, created_at
+        '</span>);
+
+        <span class="var">$stmt</span>-><span class="fn">execute</span>([
+            <span class="str">'name'</span>          => <span class="var">$data</span>[<span class="str">'name'</span>],
+            <span class="str">'email'</span>         => <span class="var">$data</span>[<span class="str">'email'</span>],
+            <span class="str">'password_hash'</span> => <span class="fn">password_hash</span>(
+                <span class="var">$data</span>[<span class="str">'password'</span>], <span class="num">PASSWORD_BCRYPT</span>
+            ),
+        ]);
+
+        <span class="kw">return</span> <span class="var">$stmt</span>-><span class="fn">fetch</span>();
+    }
+}</pre>
+
+      <!-- USER CONTROLLER -->
+      <pre id="code-user-ctrl" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Controlador del Microservicio de Usuarios
+ * Punto de entrada HTTP para el servicio — escucha en puerto 8001
+ * Cada microservicio es un servidor web independiente
+ */</span>
+
+<span class="kw">declare</span>(<span class="str">strict_types=1</span>);
+<span class="kw">require_once</span> <span class="fn">__DIR__</span> . <span class="str">'/UserModel.php'</span>;
+
+<span class="fn">header</span>(<span class="str">'Content-Type: application/json'</span>);
+
+<span class="var">$model</span>  = <span class="kw">new</span> <span class="fn">UserModel</span>();
+<span class="var">$method</span> = <span class="var">$_SERVER</span>[<span class="str">'REQUEST_METHOD'</span>];
+<span class="var">$path</span>   = <span class="fn">parse_url</span>(<span class="var">$_SERVER</span>[<span class="str">'REQUEST_URI'</span>], <span class="num">PHP_URL_PATH</span>);
+
+<span class="cm">// Health check del servicio</span>
+<span class="kw">if</span> (<span class="var">$path</span> === <span class="str">'/health'</span>) {
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([
+        <span class="str">'service'</span> => <span class="str">'users'</span>,
+        <span class="str">'status'</span>  => <span class="str">'healthy'</span>,
+        <span class="str">'time'</span>    => <span class="fn">date</span>(<span class="str">'c'</span>)
+    ]);
+    <span class="kw">exit</span>;
+}
+
+<span class="cm">// ─── Enrutamiento interno del servicio ───</span>
+<span class="kw">try</span> {
+    <span class="kw">switch</span> (<span class="kw">true</span>) {
+
+        <span class="cm">// GET /api/users → Listar todos</span>
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'GET'</span> && <span class="var">$path</span> === <span class="str">'/api/users'</span>:
+            <span class="var">$users</span> = <span class="var">$model</span>-><span class="fn">getAll</span>();
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([
+                <span class="str">'success'</span> => <span class="kw">true</span>,
+                <span class="str">'data'</span>    => <span class="var">$users</span>,
+                <span class="str">'count'</span>   => <span class="fn">count</span>(<span class="var">$users</span>)
+            ]);
+            <span class="kw">break</span>;
+
+        <span class="cm">// GET /api/users/{id} → Obtener uno</span>
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'GET'</span>
+             && <span class="fn">preg_match</span>(<span class="str">'/^\/api\/users\/(\d+)$/'</span>, <span class="var">$path</span>, <span class="var">$m</span>):
+            <span class="var">$user</span> = <span class="var">$model</span>-><span class="fn">getById</span>((<span class="kw">int</span>) <span class="var">$m</span>[<span class="num">1</span>]);
+            <span class="kw">if</span> (!<span class="var">$user</span>) {
+                <span class="fn">http_response_code</span>(<span class="num">404</span>);
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="str">'Usuario no encontrado'</span>]);
+            } <span class="kw">else</span> {
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'success'</span> => <span class="kw">true</span>, <span class="str">'data'</span> => <span class="var">$user</span>]);
+            }
+            <span class="kw">break</span>;
+
+        <span class="cm">// POST /api/users → Crear usuario</span>
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'POST'</span> && <span class="var">$path</span> === <span class="str">'/api/users'</span>:
+            <span class="var">$body</span> = <span class="fn">json_decode</span>(
+                <span class="fn">file_get_contents</span>(<span class="str">'php://input'</span>), <span class="kw">true</span>
+            );
+
+            <span class="cm">// Validación</span>
+            <span class="kw">if</span> (<span class="fn">empty</span>(<span class="var">$body</span>[<span class="str">'name'</span>]) ||
+                <span class="fn">empty</span>(<span class="var">$body</span>[<span class="str">'email'</span>]) ||
+                <span class="fn">empty</span>(<span class="var">$body</span>[<span class="str">'password'</span>])
+            ) {
+                <span class="fn">http_response_code</span>(<span class="num">400</span>);
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([
+                    <span class="str">'error'</span> => <span class="str">'Campos requeridos: name, email, password'</span>
+                ]);
+                <span class="kw">break</span>;
+            }
+
+            <span class="var">$user</span> = <span class="var">$model</span>-><span class="fn">create</span>(<span class="var">$body</span>);
+            <span class="fn">http_response_code</span>(<span class="num">201</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'success'</span> => <span class="kw">true</span>, <span class="str">'data'</span> => <span class="var">$user</span>]);
+            <span class="kw">break</span>;
+
+        <span class="kw">default</span>:
+            <span class="fn">http_response_code</span>(<span class="num">404</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="str">'Endpoint no encontrado'</span>]);
+    }
+} <span class="kw">catch</span> (<span class="fn">Exception</span> <span class="var">$e</span>) {
+    <span class="fn">http_response_code</span>(<span class="num">500</span>);
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([
+        <span class="str">'error'</span>   => <span class="str">'Error interno del servicio Users'</span>,
+        <span class="str">'message'</span> => <span class="var">$e</span>-><span class="fn">getMessage</span>()
+    ]);
+}</pre>
+
+      <!-- PRODUCT MODEL -->
+      <pre id="code-product-model" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Modelo de Productos — Microservicio de Productos
+ * Base de datos independiente: products_db (PostgreSQL)
+ */</span>
+
+<span class="kw">class</span> <span class="fn">ProductModel</span>
+{
+    <span class="kw">private</span> <span class="fn">PDO</span> <span class="var">$db</span>;
+
+    <span class="kw">public function</span> <span class="fn">__construct</span>()
+    {
+        <span class="var">$host</span> = <span class="fn">getenv</span>(<span class="str">'DB_HOST'</span>) ?: <span class="str">'products-db'</span>;
+        <span class="var">$port</span> = <span class="fn">getenv</span>(<span class="str">'DB_PORT'</span>) ?: <span class="str">'5432'</span>;
+        <span class="var">$name</span> = <span class="fn">getenv</span>(<span class="str">'DB_NAME'</span>) ?: <span class="str">'products_db'</span>;
+        <span class="var">$user</span> = <span class="fn">getenv</span>(<span class="str">'DB_USER'</span>) ?: <span class="str">'postgres'</span>;
+        <span class="var">$pass</span> = <span class="fn">getenv</span>(<span class="str">'DB_PASS'</span>) ?: <span class="str">'secret'</span>;
+
+        <span class="var">$dsn</span> = <span class="str">"pgsql:host={$host};port={$port};dbname={$name}"</span>;
+        <span class="var">$this</span>-><span class="var">db</span> = <span class="kw">new</span> <span class="fn">PDO</span>(<span class="var">$dsn</span>, <span class="var">$user</span>, <span class="var">$pass</span>, [
+            <span class="fn">PDO</span>::<span class="num">ATTR_ERRMODE</span>            => <span class="fn">PDO</span>::<span class="num">ERRMODE_EXCEPTION</span>,
+            <span class="fn">PDO</span>::<span class="num">ATTR_DEFAULT_FETCH_MODE</span> => <span class="fn">PDO</span>::<span class="num">FETCH_ASSOC</span>,
+        ]);
+    }
+
+    <span class="kw">public function</span> <span class="fn">getAll</span>(<span class="kw">?string</span> <span class="var">$category</span> = <span class="kw">null</span>): <span class="kw">array</span>
+    {
+        <span class="kw">if</span> (<span class="var">$category</span>) {
+            <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(
+                <span class="str">'SELECT * FROM products WHERE category = :cat ORDER BY id'</span>
+            );
+            <span class="var">$stmt</span>-><span class="fn">execute</span>([<span class="str">'cat'</span> => <span class="var">$category</span>]);
+        } <span class="kw">else</span> {
+            <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">query</span>(<span class="str">'SELECT * FROM products ORDER BY id'</span>);
+        }
+        <span class="kw">return</span> <span class="var">$stmt</span>-><span class="fn">fetchAll</span>();
+    }
+
+    <span class="kw">public function</span> <span class="fn">getById</span>(<span class="kw">int</span> <span class="var">$id</span>): <span class="kw">?array</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(<span class="str">'SELECT * FROM products WHERE id = :id'</span>);
+        <span class="var">$stmt</span>-><span class="fn">execute</span>([<span class="str">'id'</span> => <span class="var">$id</span>]);
+        <span class="var">$product</span> = <span class="var">$stmt</span>-><span class="fn">fetch</span>();
+        <span class="kw">return</span> <span class="var">$product</span> ?: <span class="kw">null</span>;
+    }
+
+    <span class="kw">public function</span> <span class="fn">create</span>(<span class="kw">array</span> <span class="var">$data</span>): <span class="kw">array</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(<span class="str">'
+            INSERT INTO products (name, description, price, stock, category)
+            VALUES (:name, :description, :price, :stock, :category)
+            RETURNING *
+        '</span>);
+
+        <span class="var">$stmt</span>-><span class="fn">execute</span>([
+            <span class="str">'name'</span>        => <span class="var">$data</span>[<span class="str">'name'</span>],
+            <span class="str">'description'</span> => <span class="var">$data</span>[<span class="str">'description'</span>] ?? <span class="str">''</span>,
+            <span class="str">'price'</span>       => <span class="var">$data</span>[<span class="str">'price'</span>],
+            <span class="str">'stock'</span>       => <span class="var">$data</span>[<span class="str">'stock'</span>] ?? <span class="num">0</span>,
+            <span class="str">'category'</span>    => <span class="var">$data</span>[<span class="str">'category'</span>] ?? <span class="str">'general'</span>,
+        ]);
+
+        <span class="kw">return</span> <span class="var">$stmt</span>-><span class="fn">fetch</span>();
+    }
+
+    <span class="cm">/** Reducir stock cuando se hace un pedido */</span>
+    <span class="kw">public function</span> <span class="fn">reduceStock</span>(<span class="kw">int</span> <span class="var">$id</span>, <span class="kw">int</span> <span class="var">$quantity</span>): <span class="kw">bool</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(<span class="str">'
+            UPDATE products
+            SET stock = stock - :qty
+            WHERE id = :id AND stock >= :qty
+        '</span>);
+
+        <span class="var">$stmt</span>-><span class="fn">execute</span>([<span class="str">'id'</span> => <span class="var">$id</span>, <span class="str">'qty'</span> => <span class="var">$quantity</span>]);
+        <span class="kw">return</span> <span class="var">$stmt</span>-><span class="fn">rowCount</span>() > <span class="num">0</span>;
+    }
+}</pre>
+
+      <!-- PRODUCT CONTROLLER -->
+      <pre id="code-product-ctrl" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Controlador del Microservicio de Productos
+ * Puerto: 8002 — Base de datos: products_db
+ */</span>
+
+<span class="kw">declare</span>(<span class="str">strict_types=1</span>);
+<span class="kw">require_once</span> <span class="fn">__DIR__</span> . <span class="str">'/ProductModel.php'</span>;
+
+<span class="fn">header</span>(<span class="str">'Content-Type: application/json'</span>);
+
+<span class="var">$model</span>  = <span class="kw">new</span> <span class="fn">ProductModel</span>();
+<span class="var">$method</span> = <span class="var">$_SERVER</span>[<span class="str">'REQUEST_METHOD'</span>];
+<span class="var">$path</span>   = <span class="fn">parse_url</span>(<span class="var">$_SERVER</span>[<span class="str">'REQUEST_URI'</span>], <span class="num">PHP_URL_PATH</span>);
+
+<span class="kw">if</span> (<span class="var">$path</span> === <span class="str">'/health'</span>) {
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'service'</span> => <span class="str">'products'</span>, <span class="str">'status'</span> => <span class="str">'healthy'</span>]);
+    <span class="kw">exit</span>;
+}
+
+<span class="kw">try</span> {
+    <span class="kw">switch</span> (<span class="kw">true</span>) {
+
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'GET'</span> && <span class="var">$path</span> === <span class="str">'/api/products'</span>:
+            <span class="var">$category</span> = <span class="var">$_GET</span>[<span class="str">'category'</span>] ?? <span class="kw">null</span>;
+            <span class="var">$products</span> = <span class="var">$model</span>-><span class="fn">getAll</span>(<span class="var">$category</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([
+                <span class="str">'success'</span> => <span class="kw">true</span>,
+                <span class="str">'data'</span>    => <span class="var">$products</span>,
+                <span class="str">'count'</span>   => <span class="fn">count</span>(<span class="var">$products</span>)
+            ]);
+            <span class="kw">break</span>;
+
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'GET'</span>
+             && <span class="fn">preg_match</span>(<span class="str">'/^\/api\/products\/(\d+)$/'</span>, <span class="var">$path</span>, <span class="var">$m</span>):
+            <span class="var">$product</span> = <span class="var">$model</span>-><span class="fn">getById</span>((<span class="kw">int</span>) <span class="var">$m</span>[<span class="num">1</span>]);
+            <span class="kw">if</span> (!<span class="var">$product</span>) {
+                <span class="fn">http_response_code</span>(<span class="num">404</span>);
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="str">'Producto no encontrado'</span>]);
+            } <span class="kw">else</span> {
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'success'</span> => <span class="kw">true</span>, <span class="str">'data'</span> => <span class="var">$product</span>]);
+            }
+            <span class="kw">break</span>;
+
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'POST'</span> && <span class="var">$path</span> === <span class="str">'/api/products'</span>:
+            <span class="var">$body</span> = <span class="fn">json_decode</span>(<span class="fn">file_get_contents</span>(<span class="str">'php://input'</span>), <span class="kw">true</span>);
+            <span class="kw">if</span> (<span class="fn">empty</span>(<span class="var">$body</span>[<span class="str">'name'</span>]) || !isset(<span class="var">$body</span>[<span class="str">'price'</span>])) {
+                <span class="fn">http_response_code</span>(<span class="num">400</span>);
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="str">'name y price son requeridos'</span>]);
+                <span class="kw">break</span>;
+            }
+            <span class="var">$product</span> = <span class="var">$model</span>-><span class="fn">create</span>(<span class="var">$body</span>);
+            <span class="fn">http_response_code</span>(<span class="num">201</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'success'</span> => <span class="kw">true</span>, <span class="str">'data'</span> => <span class="var">$product</span>]);
+            <span class="kw">break</span>;
+
+        <span class="kw">default</span>:
+            <span class="fn">http_response_code</span>(<span class="num">404</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="str">'Endpoint no encontrado'</span>]);
+    }
+} <span class="kw">catch</span> (<span class="fn">Exception</span> <span class="var">$e</span>) {
+    <span class="fn">http_response_code</span>(<span class="num">500</span>);
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="var">$e</span>-><span class="fn">getMessage</span>()]);
+}</pre>
+
+      <!-- ORDER MODEL -->
+      <pre id="code-order-model" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Modelo de Pedidos — Microservicio de Pedidos
+ * Base de datos independiente: orders_db
+ * 
+ * Este servicio se comunica con Products via HTTP
+ * para validar stock — ejemplo de comunicación entre microservicios
+ */</span>
+
+<span class="kw">class</span> <span class="fn">OrderModel</span>
+{
+    <span class="kw">private</span> <span class="fn">PDO</span> <span class="var">$db</span>;
+    <span class="kw">private</span> <span class="kw">string</span> <span class="var">$productsServiceUrl</span>;
+
+    <span class="kw">public function</span> <span class="fn">__construct</span>()
+    {
+        <span class="var">$host</span> = <span class="fn">getenv</span>(<span class="str">'DB_HOST'</span>) ?: <span class="str">'orders-db'</span>;
+        <span class="var">$port</span> = <span class="fn">getenv</span>(<span class="str">'DB_PORT'</span>) ?: <span class="str">'5432'</span>;
+        <span class="var">$name</span> = <span class="fn">getenv</span>(<span class="str">'DB_NAME'</span>) ?: <span class="str">'orders_db'</span>;
+        <span class="var">$user</span> = <span class="fn">getenv</span>(<span class="str">'DB_USER'</span>) ?: <span class="str">'postgres'</span>;
+        <span class="var">$pass</span> = <span class="fn">getenv</span>(<span class="str">'DB_PASS'</span>) ?: <span class="str">'secret'</span>;
+
+        <span class="var">$dsn</span> = <span class="str">"pgsql:host={$host};port={$port};dbname={$name}"</span>;
+        <span class="var">$this</span>-><span class="var">db</span> = <span class="kw">new</span> <span class="fn">PDO</span>(<span class="var">$dsn</span>, <span class="var">$user</span>, <span class="var">$pass</span>, [
+            <span class="fn">PDO</span>::<span class="num">ATTR_ERRMODE</span>            => <span class="fn">PDO</span>::<span class="num">ERRMODE_EXCEPTION</span>,
+            <span class="fn">PDO</span>::<span class="num">ATTR_DEFAULT_FETCH_MODE</span> => <span class="fn">PDO</span>::<span class="num">FETCH_ASSOC</span>,
+        ]);
+
+        <span class="cm">// URL del servicio de productos para comunicación inter-servicio</span>
+        <span class="var">$this</span>-><span class="var">productsServiceUrl</span> = <span class="fn">getenv</span>(<span class="str">'PRODUCTS_SERVICE_URL'</span>)
+            ?: <span class="str">'http://products-service:8002'</span>;
+    }
+
+    <span class="kw">public function</span> <span class="fn">getAll</span>(): <span class="kw">array</span>
+    {
+        <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">query</span>(<span class="str">'
+            SELECT o.*, json_agg(
+                json_build_object(
+                    \'product_id\', oi.product_id,
+                    \'quantity\', oi.quantity,
+                    \'unit_price\', oi.unit_price
+                )
+            ) as items
+            FROM orders o
+            LEFT JOIN order_items oi ON o.id = oi.order_id
+            GROUP BY o.id
+            ORDER BY o.created_at DESC
+        '</span>);
+        <span class="kw">return</span> <span class="var">$stmt</span>-><span class="fn">fetchAll</span>();
+    }
+
+    <span class="cm">/**
+     * Crear pedido — ejemplo de Saga Pattern simplificado
+     * 1. Valida productos con el servicio de Productos (HTTP)
+     * 2. Crea el pedido en orders_db
+     * 3. Reduce stock via API de Productos
+     */</span>
+    <span class="kw">public function</span> <span class="fn">create</span>(<span class="kw">array</span> <span class="var">$data</span>): <span class="kw">array</span>
+    {
+        <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">beginTransaction</span>();
+
+        <span class="kw">try</span> {
+            <span class="var">$total</span> = <span class="num">0</span>;
+            <span class="var">$validatedItems</span> = [];
+
+            <span class="cm">// Paso 1: Validar cada producto llamando al microservicio</span>
+            <span class="kw">foreach</span> (<span class="var">$data</span>[<span class="str">'items'</span>] <span class="kw">as</span> <span class="var">$item</span>) {
+                <span class="var">$product</span> = <span class="var">$this</span>-><span class="fn">fetchProduct</span>(<span class="var">$item</span>[<span class="str">'product_id'</span>]);
+                <span class="kw">if</span> (!<span class="var">$product</span>) {
+                    <span class="kw">throw new</span> <span class="fn">Exception</span>(
+                        <span class="str">"Producto {$item['product_id']} no encontrado"</span>
+                    );
+                }
+                <span class="kw">if</span> (<span class="var">$product</span>[<span class="str">'stock'</span>] < <span class="var">$item</span>[<span class="str">'quantity'</span>]) {
+                    <span class="kw">throw new</span> <span class="fn">Exception</span>(
+                        <span class="str">"Stock insuficiente para: {$product['name']}"</span>
+                    );
+                }
+
+                <span class="var">$subtotal</span> = <span class="var">$product</span>[<span class="str">'price'</span>] * <span class="var">$item</span>[<span class="str">'quantity'</span>];
+                <span class="var">$total</span> += <span class="var">$subtotal</span>;
+                <span class="var">$validatedItems</span>[] = [
+                    <span class="str">'product_id'</span> => <span class="var">$item</span>[<span class="str">'product_id'</span>],
+                    <span class="str">'quantity'</span>   => <span class="var">$item</span>[<span class="str">'quantity'</span>],
+                    <span class="str">'unit_price'</span> => <span class="var">$product</span>[<span class="str">'price'</span>],
+                ];
+            }
+
+            <span class="cm">// Paso 2: Crear el pedido</span>
+            <span class="var">$stmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(<span class="str">'
+                INSERT INTO orders (user_id, total, status)
+                VALUES (:user_id, :total, \'pending\')
+                RETURNING *
+            '</span>);
+            <span class="var">$stmt</span>-><span class="fn">execute</span>([
+                <span class="str">'user_id'</span> => <span class="var">$data</span>[<span class="str">'user_id'</span>],
+                <span class="str">'total'</span>   => <span class="var">$total</span>,
+            ]);
+            <span class="var">$order</span> = <span class="var">$stmt</span>-><span class="fn">fetch</span>();
+
+            <span class="cm">// Paso 3: Insertar items</span>
+            <span class="var">$itemStmt</span> = <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">prepare</span>(<span class="str">'
+                INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+                VALUES (:oid, :pid, :qty, :price)
+            '</span>);
+
+            <span class="kw">foreach</span> (<span class="var">$validatedItems</span> <span class="kw">as</span> <span class="var">$vi</span>) {
+                <span class="var">$itemStmt</span>-><span class="fn">execute</span>([
+                    <span class="str">'oid'</span>   => <span class="var">$order</span>[<span class="str">'id'</span>],
+                    <span class="str">'pid'</span>   => <span class="var">$vi</span>[<span class="str">'product_id'</span>],
+                    <span class="str">'qty'</span>   => <span class="var">$vi</span>[<span class="str">'quantity'</span>],
+                    <span class="str">'price'</span> => <span class="var">$vi</span>[<span class="str">'unit_price'</span>],
+                ]);
+            }
+
+            <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">commit</span>();
+            <span class="var">$order</span>[<span class="str">'items'</span>] = <span class="var">$validatedItems</span>;
+            <span class="kw">return</span> <span class="var">$order</span>;
+
+        } <span class="kw">catch</span> (<span class="fn">Exception</span> <span class="var">$e</span>) {
+            <span class="var">$this</span>-><span class="var">db</span>-><span class="fn">rollBack</span>();
+            <span class="kw">throw</span> <span class="var">$e</span>;
+        }
+    }
+
+    <span class="cm">/**
+     * Comunicación inter-servicio: consulta producto via HTTP
+     */</span>
+    <span class="kw">private function</span> <span class="fn">fetchProduct</span>(<span class="kw">int</span> <span class="var">$id</span>): <span class="kw">?array</span>
+    {
+        <span class="var">$url</span> = <span class="var">$this</span>-><span class="var">productsServiceUrl</span> . <span class="str">"/api/products/{$id}"</span>;
+        <span class="var">$ch</span>  = <span class="fn">curl_init</span>(<span class="var">$url</span>);
+        <span class="fn">curl_setopt_array</span>(<span class="var">$ch</span>, [
+            <span class="num">CURLOPT_RETURNTRANSFER</span> => <span class="kw">true</span>,
+            <span class="num">CURLOPT_TIMEOUT</span>        => <span class="num">5</span>,
+        ]);
+
+        <span class="var">$result</span> = <span class="fn">curl_exec</span>(<span class="var">$ch</span>);
+        <span class="fn">curl_close</span>(<span class="var">$ch</span>);
+
+        <span class="kw">if</span> (!<span class="var">$result</span>) <span class="kw">return null</span>;
+
+        <span class="var">$response</span> = <span class="fn">json_decode</span>(<span class="var">$result</span>, <span class="kw">true</span>);
+        <span class="kw">return</span> <span class="var">$response</span>[<span class="str">'data'</span>] ?? <span class="kw">null</span>;
+    }
+}</pre>
+
+      <!-- ORDER CONTROLLER -->
+      <pre id="code-order-ctrl" style="display:none"><span class="cm">&lt;?php</span>
+<span class="cm">/**
+ * Controlador del Microservicio de Pedidos
+ * Puerto: 8003 — Base de datos: orders_db
+ */</span>
+
+<span class="kw">declare</span>(<span class="str">strict_types=1</span>);
+<span class="kw">require_once</span> <span class="fn">__DIR__</span> . <span class="str">'/OrderModel.php'</span>;
+
+<span class="fn">header</span>(<span class="str">'Content-Type: application/json'</span>);
+
+<span class="var">$model</span>  = <span class="kw">new</span> <span class="fn">OrderModel</span>();
+<span class="var">$method</span> = <span class="var">$_SERVER</span>[<span class="str">'REQUEST_METHOD'</span>];
+<span class="var">$path</span>   = <span class="fn">parse_url</span>(<span class="var">$_SERVER</span>[<span class="str">'REQUEST_URI'</span>], <span class="num">PHP_URL_PATH</span>);
+
+<span class="kw">if</span> (<span class="var">$path</span> === <span class="str">'/health'</span>) {
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'service'</span> => <span class="str">'orders'</span>, <span class="str">'status'</span> => <span class="str">'healthy'</span>]);
+    <span class="kw">exit</span>;
+}
+
+<span class="kw">try</span> {
+    <span class="kw">switch</span> (<span class="kw">true</span>) {
+
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'GET'</span> && <span class="var">$path</span> === <span class="str">'/api/orders'</span>:
+            <span class="var">$orders</span> = <span class="var">$model</span>-><span class="fn">getAll</span>();
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([
+                <span class="str">'success'</span> => <span class="kw">true</span>,
+                <span class="str">'data'</span>    => <span class="var">$orders</span>,
+                <span class="str">'count'</span>   => <span class="fn">count</span>(<span class="var">$orders</span>)
+            ]);
+            <span class="kw">break</span>;
+
+        <span class="kw">case</span> <span class="var">$method</span> === <span class="str">'POST'</span> && <span class="var">$path</span> === <span class="str">'/api/orders'</span>:
+            <span class="var">$body</span> = <span class="fn">json_decode</span>(<span class="fn">file_get_contents</span>(<span class="str">'php://input'</span>), <span class="kw">true</span>);
+            <span class="kw">if</span> (<span class="fn">empty</span>(<span class="var">$body</span>[<span class="str">'user_id'</span>]) || <span class="fn">empty</span>(<span class="var">$body</span>[<span class="str">'items'</span>])) {
+                <span class="fn">http_response_code</span>(<span class="num">400</span>);
+                <span class="kw">echo</span> <span class="fn">json_encode</span>([
+                    <span class="str">'error'</span> => <span class="str">'user_id e items son requeridos'</span>
+                ]);
+                <span class="kw">break</span>;
+            }
+
+            <span class="var">$order</span> = <span class="var">$model</span>-><span class="fn">create</span>(<span class="var">$body</span>);
+            <span class="fn">http_response_code</span>(<span class="num">201</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'success'</span> => <span class="kw">true</span>, <span class="str">'data'</span> => <span class="var">$order</span>]);
+            <span class="kw">break</span>;
+
+        <span class="kw">default</span>:
+            <span class="fn">http_response_code</span>(<span class="num">404</span>);
+            <span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'error'</span> => <span class="str">'Endpoint no encontrado'</span>]);
+    }
+} <span class="kw">catch</span> (<span class="fn">Exception</span> <span class="var">$e</span>) {
+    <span class="fn">http_response_code</span>(<span class="num">500</span>);
+    <span class="kw">echo</span> <span class="fn">json_encode</span>([
+        <span class="str">'error'</span>   => <span class="str">'Error en servicio de Pedidos'</span>,
+        <span class="str">'message'</span> => <span class="var">$e</span>-><span class="fn">getMessage</span>()
+    ]);
+}</pre>
+
+      <!-- FRONTEND HTML -->
+      <pre id="code-frontend-html" style="display:none"><span class="cm">&lt;!-- frontend/index.html --&gt;</span>
+<span class="cm">&lt;!-- Interfaz web que consume los microservicios via el API Gateway --&gt;</span>
+<span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html</span> <span class="attr">lang</span>=<span class="str">"es"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+    <span class="tag">&lt;meta</span> <span class="attr">charset</span>=<span class="str">"UTF-8"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;meta</span> <span class="attr">name</span>=<span class="str">"viewport"</span> <span class="attr">content</span>=<span class="str">"width=device-width, initial-scale=1.0"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;title&gt;</span>MicroShop — E-Commerce con Microservicios<span class="tag">&lt;/title&gt;</span>
+    <span class="tag">&lt;link</span> <span class="attr">rel</span>=<span class="str">"stylesheet"</span> <span class="attr">href</span>=<span class="str">"styles.css"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+    <span class="tag">&lt;header&gt;</span>
+        <span class="tag">&lt;h1&gt;</span>🛒 MicroShop<span class="tag">&lt;/h1&gt;</span>
+        <span class="tag">&lt;p&gt;</span>E-Commerce basado en Microservicios<span class="tag">&lt;/p&gt;</span>
+        <span class="tag">&lt;div</span> <span class="attr">id</span>=<span class="str">"health-status"</span><span class="tag">&gt;</span>Verificando servicios...<span class="tag">&lt;/div&gt;</span>
+    <span class="tag">&lt;/header&gt;</span>
+
+    <span class="tag">&lt;main&gt;</span>
+        <span class="cm">&lt;!-- Sección de Productos (servicio: products-service:8002) --&gt;</span>
+        <span class="tag">&lt;section</span> <span class="attr">id</span>=<span class="str">"products-section"</span><span class="tag">&gt;</span>
+            <span class="tag">&lt;h2&gt;</span>📦 Productos<span class="tag">&lt;/h2&gt;</span>
+            <span class="tag">&lt;div</span> <span class="attr">id</span>=<span class="str">"products-grid"</span> <span class="attr">class</span>=<span class="str">"grid"</span><span class="tag">&gt;</span><span class="tag">&lt;/div&gt;</span>
+        <span class="tag">&lt;/section&gt;</span>
+
+        <span class="cm">&lt;!-- Sección de Carrito --&gt;</span>
+        <span class="tag">&lt;section</span> <span class="attr">id</span>=<span class="str">"cart-section"</span><span class="tag">&gt;</span>
+            <span class="tag">&lt;h2&gt;</span>🛒 Mi Carrito<span class="tag">&lt;/h2&gt;</span>
+            <span class="tag">&lt;div</span> <span class="attr">id</span>=<span class="str">"cart-items"</span><span class="tag">&gt;&lt;/div&gt;</span>
+            <span class="tag">&lt;div</span> <span class="attr">id</span>=<span class="str">"cart-total"</span><span class="tag">&gt;&lt;/div&gt;</span>
+            <span class="tag">&lt;button</span> <span class="attr">id</span>=<span class="str">"checkout-btn"</span> <span class="attr">onclick</span>=<span class="str">"checkout()"</span><span class="tag">&gt;</span>
+                Realizar Pedido
+            <span class="tag">&lt;/button&gt;</span>
+        <span class="tag">&lt;/section&gt;</span>
+
+        <span class="cm">&lt;!-- Sección de Pedidos (servicio: orders-service:8003) --&gt;</span>
+        <span class="tag">&lt;section</span> <span class="attr">id</span>=<span class="str">"orders-section"</span><span class="tag">&gt;</span>
+            <span class="tag">&lt;h2&gt;</span>📋 Mis Pedidos<span class="tag">&lt;/h2&gt;</span>
+            <span class="tag">&lt;div</span> <span class="attr">id</span>=<span class="str">"orders-list"</span><span class="tag">&gt;&lt;/div&gt;</span>
+        <span class="tag">&lt;/section&gt;</span>
+    <span class="tag">&lt;/main&gt;</span>
+
+    <span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="str">"app.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre>
+
+      <!-- FRONTEND CSS -->
+      <pre id="code-frontend-css" style="display:none"><span class="cm">/* frontend/styles.css */</span>
+<span class="cm">/* Estilos del E-Commerce — MicroShop */</span>
+
+<span class="tag">*</span> { <span class="attr">margin</span>: <span class="num">0</span>; <span class="attr">padding</span>: <span class="num">0</span>; <span class="attr">box-sizing</span>: <span class="str">border-box</span>; }
+
+<span class="tag">body</span> {
+    <span class="attr">font-family</span>: <span class="str">'Segoe UI', system-ui, sans-serif</span>;
+    <span class="attr">background</span>: <span class="str">#0f172a</span>;
+    <span class="attr">color</span>: <span class="str">#e2e8f0</span>;
+    <span class="attr">line-height</span>: <span class="num">1.6</span>;
+}
+
+<span class="tag">header</span> {
+    <span class="attr">background</span>: <span class="str">linear-gradient(135deg, #1e293b, #0f172a)</span>;
+    <span class="attr">padding</span>: <span class="num">2rem</span>;
+    <span class="attr">text-align</span>: <span class="str">center</span>;
+    <span class="attr">border-bottom</span>: <span class="str">1px solid rgba(6, 214, 160, 0.2)</span>;
+}
+
+<span class="tag">header h1</span> { <span class="attr">color</span>: <span class="str">#06d6a0</span>; <span class="attr">font-size</span>: <span class="num">2rem</span>; }
+<span class="tag">header p</span>  { <span class="attr">color</span>: <span class="str">#94a3b8</span>; }
+
+<span class="cm">/* Estado de salud de los servicios */</span>
+<span class="tag">#health-status</span> {
+    <span class="attr">margin-top</span>: <span class="num">1rem</span>;
+    <span class="attr">padding</span>: <span class="num">0.5rem 1rem</span>;
+    <span class="attr">border-radius</span>: <span class="num">20px</span>;
+    <span class="attr">display</span>: <span class="str">inline-block</span>;
+    <span class="attr">font-size</span>: <span class="num">0.85rem</span>;
+    <span class="attr">background</span>: <span class="str">rgba(6, 214, 160, 0.1)</span>;
+    <span class="attr">color</span>: <span class="str">#06d6a0</span>;
+}
+
+<span class="tag">.grid</span> {
+    <span class="attr">display</span>: <span class="str">grid</span>;
+    <span class="attr">grid-template-columns</span>: <span class="str">repeat(auto-fill, minmax(250px, 1fr))</span>;
+    <span class="attr">gap</span>: <span class="num">1.5rem</span>;
+}
+
+<span class="tag">.product-card</span> {
+    <span class="attr">background</span>: <span class="str">#1e293b</span>;
+    <span class="attr">border</span>: <span class="str">1px solid rgba(255,255,255,0.08)</span>;
+    <span class="attr">border-radius</span>: <span class="num">12px</span>;
+    <span class="attr">padding</span>: <span class="num">1.5rem</span>;
+    <span class="attr">transition</span>: <span class="str">transform 0.3s, border-color 0.3s</span>;
+}
+
+<span class="tag">.product-card:hover</span> {
+    <span class="attr">transform</span>: <span class="str">translateY(-3px)</span>;
+    <span class="attr">border-color</span>: <span class="str">#06d6a0</span>;
+}
+
+<span class="tag">.product-card h3</span> { <span class="attr">margin-bottom</span>: <span class="num">0.5rem</span>; }
+<span class="tag">.product-card .price</span> {
+    <span class="attr">color</span>: <span class="str">#06d6a0</span>;
+    <span class="attr">font-size</span>: <span class="num">1.4rem</span>;
+    <span class="attr">font-weight</span>: <span class="num">700</span>;
+}
+
+<span class="tag">.add-to-cart</span> {
+    <span class="attr">width</span>: <span class="num">100%</span>;
+    <span class="attr">padding</span>: <span class="num">0.7rem</span>;
+    <span class="attr">margin-top</span>: <span class="num">1rem</span>;
+    <span class="attr">background</span>: <span class="str">#06d6a0</span>;
+    <span class="attr">color</span>: <span class="str">#0f172a</span>;
+    <span class="attr">border</span>: <span class="str">none</span>;
+    <span class="attr">border-radius</span>: <span class="num">8px</span>;
+    <span class="attr">font-weight</span>: <span class="num">600</span>;
+    <span class="attr">cursor</span>: <span class="str">pointer</span>;
+    <span class="attr">transition</span>: <span class="str">opacity 0.3s</span>;
+}
+
+<span class="tag">.add-to-cart:hover</span> { <span class="attr">opacity</span>: <span class="num">0.85</span>; }
+
+<span class="tag">section</span> { <span class="attr">padding</span>: <span class="num">2rem</span>; <span class="attr">max-width</span>: <span class="num">1200px</span>; <span class="attr">margin</span>: <span class="num">0 auto</span>; }
+<span class="tag">section h2</span> { <span class="attr">margin-bottom</span>: <span class="num">1.5rem</span>; <span class="attr">color</span>: <span class="str">#f1f5f9</span>; }
+
+<span class="tag">#checkout-btn</span> {
+    <span class="attr">padding</span>: <span class="num">1rem 2rem</span>;
+    <span class="attr">background</span>: <span class="str">#8338ec</span>;
+    <span class="attr">color</span>: <span class="str">white</span>;
+    <span class="attr">border</span>: <span class="str">none</span>;
+    <span class="attr">border-radius</span>: <span class="num">10px</span>;
+    <span class="attr">font-size</span>: <span class="num">1.1rem</span>;
+    <span class="attr">font-weight</span>: <span class="num">600</span>;
+    <span class="attr">cursor</span>: <span class="str">pointer</span>;
+    <span class="attr">margin-top</span>: <span class="num">1rem</span>;
+}</pre>
+
+      <!-- FRONTEND JS -->
+      <pre id="code-frontend-js" style="display:none"><span class="cm">// frontend/app.js</span>
+<span class="cm">// Cliente JavaScript que consume los microservicios via API Gateway</span>
+
+<span class="kw">const</span> <span class="var">API_BASE</span> = <span class="str">'http://localhost:8000/api'</span>;
+<span class="kw">let</span> <span class="var">cart</span> = [];
+
+<span class="cm">// ─── Verificar estado de todos los servicios ───</span>
+<span class="kw">async function</span> <span class="fn">checkHealth</span>() {
+    <span class="kw">try</span> {
+        <span class="kw">const</span> <span class="var">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`${API_BASE}/health`</span>);
+        <span class="kw">const</span> <span class="var">data</span> = <span class="kw">await</span> <span class="var">res</span>.<span class="fn">json</span>();
+        <span class="kw">const</span> <span class="var">el</span> = document.<span class="fn">getElementById</span>(<span class="str">'health-status'</span>);
+
+        <span class="kw">const</span> <span class="var">services</span> = <span class="var">data</span>.<span class="var">services</span>;
+        <span class="kw">const</span> <span class="var">allOk</span> = Object.<span class="fn">values</span>(<span class="var">services</span>)
+            .<span class="fn">every</span>(<span class="var">s</span> => <span class="var">s</span> === <span class="str">'healthy'</span>);
+
+        <span class="var">el</span>.<span class="var">textContent</span> = <span class="var">allOk</span>
+            ? <span class="str">'✅ Todos los servicios operativos'</span>
+            : <span class="str">'⚠️ Algunos servicios no responden'</span>;
+        <span class="var">el</span>.<span class="var">style</span>.<span class="var">color</span> = <span class="var">allOk</span> ? <span class="str">'#06d6a0'</span> : <span class="str">'#ff6b35'</span>;
+    } <span class="kw">catch</span> (<span class="var">err</span>) {
+        document.<span class="fn">getElementById</span>(<span class="str">'health-status'</span>)
+            .<span class="var">textContent</span> = <span class="str">'❌ Gateway no disponible'</span>;
+    }
+}
+
+<span class="cm">// ─── Cargar productos desde el microservicio ───</span>
+<span class="kw">async function</span> <span class="fn">loadProducts</span>() {
+    <span class="kw">const</span> <span class="var">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`${API_BASE}/products`</span>);
+    <span class="kw">const</span> { <span class="var">data</span> } = <span class="kw">await</span> <span class="var">res</span>.<span class="fn">json</span>();
+
+    <span class="kw">const</span> <span class="var">grid</span> = document.<span class="fn">getElementById</span>(<span class="str">'products-grid'</span>);
+    <span class="var">grid</span>.<span class="var">innerHTML</span> = <span class="var">data</span>.<span class="fn">map</span>(<span class="var">p</span> => <span class="str">`
+        &lt;div class="product-card"&gt;
+            &lt;h3&gt;${p.name}&lt;/h3&gt;
+            &lt;p&gt;${p.description}&lt;/p&gt;
+            &lt;div class="price"&gt;$${p.price}&lt;/div&gt;
+            &lt;small&gt;Stock: ${p.stock}&lt;/small&gt;
+            &lt;button class="add-to-cart"
+                onclick="addToCart(${p.id}, '${p.name}', ${p.price})"&gt;
+                Agregar al carrito
+            &lt;/button&gt;
+        &lt;/div&gt;
+    `</span>).<span class="fn">join</span>(<span class="str">''</span>);
+}
+
+<span class="cm">// ─── Manejo del carrito (lado cliente) ───</span>
+<span class="kw">function</span> <span class="fn">addToCart</span>(<span class="var">id</span>, <span class="var">name</span>, <span class="var">price</span>) {
+    <span class="kw">const</span> <span class="var">existing</span> = <span class="var">cart</span>.<span class="fn">find</span>(<span class="var">i</span> => <span class="var">i</span>.<span class="var">product_id</span> === <span class="var">id</span>);
+    <span class="kw">if</span> (<span class="var">existing</span>) {
+        <span class="var">existing</span>.<span class="var">quantity</span>++;
+    } <span class="kw">else</span> {
+        <span class="var">cart</span>.<span class="fn">push</span>({ <span class="var">product_id</span>: <span class="var">id</span>, <span class="var">name</span>, <span class="var">price</span>, <span class="var">quantity</span>: <span class="num">1</span> });
+    }
+    <span class="fn">renderCart</span>();
+}
+
+<span class="kw">function</span> <span class="fn">renderCart</span>() {
+    <span class="kw">const</span> <span class="var">el</span> = document.<span class="fn">getElementById</span>(<span class="str">'cart-items'</span>);
+    <span class="kw">const</span> <span class="var">total</span> = <span class="var">cart</span>.<span class="fn">reduce</span>(
+        (<span class="var">sum</span>, <span class="var">i</span>) => <span class="var">sum</span> + <span class="var">i</span>.<span class="var">price</span> * <span class="var">i</span>.<span class="var">quantity</span>, <span class="num">0</span>
+    );
+
+    <span class="var">el</span>.<span class="var">innerHTML</span> = <span class="var">cart</span>.<span class="fn">map</span>(<span class="var">i</span> => <span class="str">`
+        &lt;div class="cart-item"&gt;
+            ${i.name} × ${i.quantity} = $${(i.price * i.quantity).toFixed(2)}
+        &lt;/div&gt;
+    `</span>).<span class="fn">join</span>(<span class="str">''</span>);
+
+    document.<span class="fn">getElementById</span>(<span class="str">'cart-total'</span>)
+        .<span class="var">textContent</span> = <span class="str">`Total: $${total.toFixed(2)}`</span>;
+}
+
+<span class="cm">// ─── Crear pedido via el microservicio de Pedidos ───</span>
+<span class="kw">async function</span> <span class="fn">checkout</span>() {
+    <span class="kw">if</span> (<span class="var">cart</span>.<span class="var">length</span> === <span class="num">0</span>) {
+        <span class="fn">alert</span>(<span class="str">'El carrito está vacío'</span>);
+        <span class="kw">return</span>;
+    }
+
+    <span class="kw">const</span> <span class="var">orderData</span> = {
+        <span class="var">user_id</span>: <span class="num">1</span>,  <span class="cm">// En producción viene de auth</span>
+        <span class="var">items</span>: <span class="var">cart</span>.<span class="fn">map</span>(<span class="var">i</span> => ({
+            <span class="var">product_id</span>: <span class="var">i</span>.<span class="var">product_id</span>,
+            <span class="var">quantity</span>: <span class="var">i</span>.<span class="var">quantity</span>
+        }))
+    };
+
+    <span class="kw">const</span> <span class="var">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`${API_BASE}/orders`</span>, {
+        <span class="var">method</span>: <span class="str">'POST'</span>,
+        <span class="var">headers</span>: { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+        <span class="var">body</span>: JSON.<span class="fn">stringify</span>(<span class="var">orderData</span>)
+    });
+
+    <span class="kw">const</span> <span class="var">result</span> = <span class="kw">await</span> <span class="var">res</span>.<span class="fn">json</span>();
+
+    <span class="kw">if</span> (<span class="var">result</span>.<span class="var">success</span>) {
+        <span class="fn">alert</span>(<span class="str">`✅ Pedido #${result.data.id} creado`</span>);
+        <span class="var">cart</span> = [];
+        <span class="fn">renderCart</span>();
+        <span class="fn">loadOrders</span>();
+        <span class="fn">loadProducts</span>(); <span class="cm">// Refrescar stock</span>
+    } <span class="kw">else</span> {
+        <span class="fn">alert</span>(<span class="str">`❌ Error: ${result.error}`</span>);
+    }
+}
+
+<span class="cm">// ─── Cargar pedidos desde el microservicio ───</span>
+<span class="kw">async function</span> <span class="fn">loadOrders</span>() {
+    <span class="kw">const</span> <span class="var">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`${API_BASE}/orders`</span>);
+    <span class="kw">const</span> { <span class="var">data</span> } = <span class="kw">await</span> <span class="var">res</span>.<span class="fn">json</span>();
+    <span class="kw">const</span> <span class="var">el</span> = document.<span class="fn">getElementById</span>(<span class="str">'orders-list'</span>);
+
+    <span class="var">el</span>.<span class="var">innerHTML</span> = <span class="var">data</span>.<span class="fn">map</span>(<span class="var">o</span> => <span class="str">`
+        &lt;div class="order-card"&gt;
+            &lt;strong&gt;Pedido #${o.id}&lt;/strong&gt;
+            &lt;span class="status ${o.status}"&gt;${o.status}&lt;/span&gt;
+            &lt;span&gt;$${o.total}&lt;/span&gt;
+        &lt;/div&gt;
+    `</span>).<span class="fn">join</span>(<span class="str">''</span>);
+}
+
+<span class="cm">// ─── Inicializar la aplicación ───</span>
+document.<span class="fn">addEventListener</span>(<span class="str">'DOMContentLoaded'</span>, () => {
+    <span class="fn">checkHealth</span>();
+    <span class="fn">loadProducts</span>();
+    <span class="fn">loadOrders</span>();
+
+    <span class="cm">// Verificar salud cada 30 segundos</span>
+    <span class="fn">setInterval</span>(<span class="fn">checkHealth</span>, <span class="num">30000</span>);
+});</pre>
+
+      <!-- DOCKER COMPOSE -->
+      <pre id="code-docker" style="display:none"><span class="cm"># docker-compose.yml</span>
+<span class="cm"># Orquestación de todos los microservicios y sus bases de datos</span>
+<span class="cm"># Cada servicio tiene su propio contenedor y base de datos PostgreSQL</span>
+
+<span class="attr">version</span>: <span class="str">'3.8'</span>
+
+<span class="attr">services</span>:
+
+  <span class="cm"># ═══ API GATEWAY ═══</span>
+  <span class="fn">gateway</span>:
+    <span class="attr">build</span>: <span class="str">./gateway</span>
+    <span class="attr">ports</span>:
+      - <span class="str">"8000:80"</span>
+    <span class="attr">depends_on</span>:
+      - <span class="var">users-service</span>
+      - <span class="var">products-service</span>
+      - <span class="var">orders-service</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="cm"># ═══ SERVICIO DE USUARIOS ═══</span>
+  <span class="fn">users-service</span>:
+    <span class="attr">build</span>: <span class="str">./services/users</span>
+    <span class="attr">ports</span>:
+      - <span class="str">"8001:80"</span>
+    <span class="attr">environment</span>:
+      <span class="var">DB_HOST</span>: <span class="str">users-db</span>
+      <span class="var">DB_PORT</span>: <span class="str">"5432"</span>
+      <span class="var">DB_NAME</span>: <span class="str">users_db</span>
+      <span class="var">DB_USER</span>: <span class="str">postgres</span>
+      <span class="var">DB_PASS</span>: <span class="str">secret</span>
+    <span class="attr">depends_on</span>:
+      - <span class="var">users-db</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="fn">users-db</span>:
+    <span class="attr">image</span>: <span class="str">postgres:16-alpine</span>
+    <span class="attr">environment</span>:
+      <span class="var">POSTGRES_DB</span>: <span class="str">users_db</span>
+      <span class="var">POSTGRES_PASSWORD</span>: <span class="str">secret</span>
+    <span class="attr">volumes</span>:
+      - <span class="str">users-data:/var/lib/postgresql/data</span>
+      - <span class="str">./services/users/database.sql:/docker-entrypoint-initdb.d/init.sql</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="cm"># ═══ SERVICIO DE PRODUCTOS ═══</span>
+  <span class="fn">products-service</span>:
+    <span class="attr">build</span>: <span class="str">./services/products</span>
+    <span class="attr">ports</span>:
+      - <span class="str">"8002:80"</span>
+    <span class="attr">environment</span>:
+      <span class="var">DB_HOST</span>: <span class="str">products-db</span>
+      <span class="var">DB_NAME</span>: <span class="str">products_db</span>
+      <span class="var">DB_USER</span>: <span class="str">postgres</span>
+      <span class="var">DB_PASS</span>: <span class="str">secret</span>
+    <span class="attr">depends_on</span>:
+      - <span class="var">products-db</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="fn">products-db</span>:
+    <span class="attr">image</span>: <span class="str">postgres:16-alpine</span>
+    <span class="attr">environment</span>:
+      <span class="var">POSTGRES_DB</span>: <span class="str">products_db</span>
+      <span class="var">POSTGRES_PASSWORD</span>: <span class="str">secret</span>
+    <span class="attr">volumes</span>:
+      - <span class="str">products-data:/var/lib/postgresql/data</span>
+      - <span class="str">./services/products/database.sql:/docker-entrypoint-initdb.d/init.sql</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="cm"># ═══ SERVICIO DE PEDIDOS ═══</span>
+  <span class="fn">orders-service</span>:
+    <span class="attr">build</span>: <span class="str">./services/orders</span>
+    <span class="attr">ports</span>:
+      - <span class="str">"8003:80"</span>
+    <span class="attr">environment</span>:
+      <span class="var">DB_HOST</span>: <span class="str">orders-db</span>
+      <span class="var">DB_NAME</span>: <span class="str">orders_db</span>
+      <span class="var">DB_USER</span>: <span class="str">postgres</span>
+      <span class="var">DB_PASS</span>: <span class="str">secret</span>
+      <span class="var">PRODUCTS_SERVICE_URL</span>: <span class="str">http://products-service:80</span>
+    <span class="attr">depends_on</span>:
+      - <span class="var">orders-db</span>
+      - <span class="var">products-service</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="fn">orders-db</span>:
+    <span class="attr">image</span>: <span class="str">postgres:16-alpine</span>
+    <span class="attr">environment</span>:
+      <span class="var">POSTGRES_DB</span>: <span class="str">orders_db</span>
+      <span class="var">POSTGRES_PASSWORD</span>: <span class="str">secret</span>
+    <span class="attr">volumes</span>:
+      - <span class="str">orders-data:/var/lib/postgresql/data</span>
+      - <span class="str">./services/orders/database.sql:/docker-entrypoint-initdb.d/init.sql</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+  <span class="cm"># ═══ FRONTEND ═══</span>
+  <span class="fn">frontend</span>:
+    <span class="attr">image</span>: <span class="str">nginx:alpine</span>
+    <span class="attr">ports</span>:
+      - <span class="str">"3000:80"</span>
+    <span class="attr">volumes</span>:
+      - <span class="str">./frontend:/usr/share/nginx/html:ro</span>
+    <span class="attr">networks</span>:
+      - <span class="var">microservices-net</span>
+
+<span class="attr">volumes</span>:
+  <span class="var">users-data</span>:
+  <span class="var">products-data</span>:
+  <span class="var">orders-data</span>:
+
+<span class="attr">networks</span>:
+  <span class="fn">microservices-net</span>:
+    <span class="attr">driver</span>: <span class="str">bridge</span></pre>
+
+      <!-- SQL -->
+      <pre id="code-sql" style="display:none"><span class="cm">-- ═════════════════════════════════════════</span>
+<span class="cm">-- BASE DE DATOS: users_db</span>
+<span class="cm">-- Servicio: Usuarios (puerto 8001)</span>
+<span class="cm">-- ═════════════════════════════════════════</span>
+
+<span class="kw">CREATE TABLE IF NOT EXISTS</span> <span class="fn">users</span> (
+    <span class="var">id</span>            <span class="kw">SERIAL PRIMARY KEY</span>,
+    <span class="var">name</span>          <span class="kw">VARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL</span>,
+    <span class="var">email</span>         <span class="kw">VARCHAR</span>(<span class="num">150</span>) <span class="kw">UNIQUE NOT NULL</span>,
+    <span class="var">password_hash</span> <span class="kw">VARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+    <span class="var">created_at</span>    <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="cm">-- Datos de ejemplo</span>
+<span class="kw">INSERT INTO</span> <span class="fn">users</span> (<span class="var">name</span>, <span class="var">email</span>, <span class="var">password_hash</span>) <span class="kw">VALUES</span>
+(<span class="str">'Ana García'</span>,    <span class="str">'ana@example.com'</span>,    <span class="str">'$2y$10$hashExample1'</span>),
+(<span class="str">'Carlos López'</span>,  <span class="str">'carlos@example.com'</span>, <span class="str">'$2y$10$hashExample2'</span>),
+(<span class="str">'María Torres'</span>,  <span class="str">'maria@example.com'</span>,  <span class="str">'$2y$10$hashExample3'</span>);
+
+
+<span class="cm">-- ═════════════════════════════════════════</span>
+<span class="cm">-- BASE DE DATOS: products_db</span>
+<span class="cm">-- Servicio: Productos (puerto 8002)</span>
+<span class="cm">-- ═════════════════════════════════════════</span>
+
+<span class="kw">CREATE TABLE IF NOT EXISTS</span> <span class="fn">products</span> (
+    <span class="var">id</span>          <span class="kw">SERIAL PRIMARY KEY</span>,
+    <span class="var">name</span>        <span class="kw">VARCHAR</span>(<span class="num">200</span>) <span class="kw">NOT NULL</span>,
+    <span class="var">description</span> <span class="kw">TEXT</span>,
+    <span class="var">price</span>       <span class="kw">DECIMAL</span>(<span class="num">10</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="var">stock</span>       <span class="kw">INTEGER DEFAULT</span> <span class="num">0</span>,
+    <span class="var">category</span>    <span class="kw">VARCHAR</span>(<span class="num">100</span>) <span class="kw">DEFAULT</span> <span class="str">'general'</span>,
+    <span class="var">created_at</span>  <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="kw">INSERT INTO</span> <span class="fn">products</span> (<span class="var">name</span>, <span class="var">description</span>, <span class="var">price</span>, <span class="var">stock</span>, <span class="var">category</span>) <span class="kw">VALUES</span>
+(<span class="str">'MacBook Pro 14"'</span>,  <span class="str">'Laptop Apple M3 Pro'</span>,       <span class="num">1999.99</span>, <span class="num">25</span>,  <span class="str">'laptops'</span>),
+(<span class="str">'iPhone 16 Pro'</span>,    <span class="str">'Smartphone Apple A18 Pro'</span>,  <span class="num">1099.00</span>, <span class="num">100</span>, <span class="str">'phones'</span>),
+(<span class="str">'AirPods Pro 3'</span>,    <span class="str">'Auriculares inalámbricos'</span>,  <span class="num">249.00</span>,  <span class="num">200</span>, <span class="str">'audio'</span>),
+(<span class="str">'iPad Air M2'</span>,      <span class="str">'Tablet 11 pulgadas'</span>,        <span class="num">599.00</span>,  <span class="num">60</span>,  <span class="str">'tablets'</span>),
+(<span class="str">'Apple Watch Ultra'</span>, <span class="str">'Reloj deportivo premium'</span>,  <span class="num">799.00</span>,  <span class="num">40</span>,  <span class="str">'wearables'</span>);
+
+
+<span class="cm">-- ═════════════════════════════════════════</span>
+<span class="cm">-- BASE DE DATOS: orders_db</span>
+<span class="cm">-- Servicio: Pedidos (puerto 8003)</span>
+<span class="cm">-- ═════════════════════════════════════════</span>
+
+<span class="kw">CREATE TABLE IF NOT EXISTS</span> <span class="fn">orders</span> (
+    <span class="var">id</span>         <span class="kw">SERIAL PRIMARY KEY</span>,
+    <span class="var">user_id</span>    <span class="kw">INTEGER NOT NULL</span>,
+    <span class="var">total</span>      <span class="kw">DECIMAL</span>(<span class="num">10</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="var">status</span>     <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="kw">DEFAULT</span> <span class="str">'pending'</span>,
+    <span class="var">created_at</span> <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="kw">CREATE TABLE IF NOT EXISTS</span> <span class="fn">order_items</span> (
+    <span class="var">id</span>         <span class="kw">SERIAL PRIMARY KEY</span>,
+    <span class="var">order_id</span>   <span class="kw">INTEGER REFERENCES</span> <span class="fn">orders</span>(<span class="var">id</span>) <span class="kw">ON DELETE CASCADE</span>,
+    <span class="var">product_id</span> <span class="kw">INTEGER NOT NULL</span>,
+    <span class="var">quantity</span>   <span class="kw">INTEGER NOT NULL</span>,
+    <span class="var">unit_price</span> <span class="kw">DECIMAL</span>(<span class="num">10</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>
+);
+
+<span class="cm">-- Índices para rendimiento</span>
+<span class="kw">CREATE INDEX</span> <span class="var">idx_orders_user</span>   <span class="kw">ON</span> <span class="fn">orders</span>(<span class="var">user_id</span>);
+<span class="kw">CREATE INDEX</span> <span class="var">idx_orders_status</span> <span class="kw">ON</span> <span class="fn">orders</span>(<span class="var">status</span>);
+<span class="kw">CREATE INDEX</span> <span class="var">idx_items_order</span>  <span class="kw">ON</span> <span class="fn">order_items</span>(<span class="var">order_id</span>);</pre>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-links">
+    <a href="#que-son">Definición</a>
+    <a href="#como-funcionan">Arquitectura</a>
+    <a href="#animaciones">Animaciones</a>
+    <a href="#casos">Casos de uso</a>
+    <a href="#proyecto">Proyecto PHP</a>
+  </div>
+  <p>Guía Interactiva de Microservicios — Creada con fines educativos</p>
+</footer>
+
+<script>
+// ── Particles ──
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = Math.random() * 8 + 's';
+    p.style.width = p.style.height = (2 + Math.random() * 4) + 'px';
+    container.appendChild(p);
+  }
+}
+createParticles();
+
+// ── Scroll Reveal ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('section').forEach(s => observer.observe(s));
+
+// ── Tab Switching ──
+function showTab(name) {
+  document.querySelectorAll('.code-panel pre').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.file-tab').forEach(t => t.classList.remove('active'));
+
+  const codeId = 'code-' + name;
+  const el = document.getElementById(codeId);
+  if (el) el.style.display = 'block';
+
+  event.target.classList.add('active');
+}
+
+// ── Scale Animation ──
+function simulateScale(level) {
+  const configs = {
+    low:    { users: 1, orders: 1, payments: 1, products: 1 },
+    medium: { users: 1, orders: 3, payments: 2, products: 1 },
+    high:   { users: 3, orders: 6, payments: 4, products: 2 },
+  };
+  const c = configs[level];
+  const emojis = { users: '👤', orders: '🛒', payments: '💳', products: '📦' };
+
+  document.querySelectorAll('.anim-controls .anim-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  Object.entries(c).forEach(([service, count]) => {
+    const el = document.getElementById('scale-' + service);
+    el.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const div = document.createElement('div');
+      div.className = 'scale-instance active';
+      div.style.animationDelay = (i * 0.15) + 's';
+      div.textContent = emojis[service];
+      el.appendChild(div);
+    }
+    el.nextElementSibling.innerHTML = `${service.charAt(0).toUpperCase() + service.slice(1)}<br>×${count}`;
+  });
+}
+
+// ── Fault Tolerance Animation ──
+function simulateFault(failService) {
+  const services = ['users', 'orders', 'payments', 'inv'];
+  const map = { users: 'fault-users', orders: 'fault-orders', payments: 'fault-payments', inv: 'fault-inv' };
+
+  document.querySelectorAll('#faultDemo .anim-btn').forEach(b => b.classList.remove('active'));
+  if (event && event.target) event.target.classList.add('active');
+
+  services.forEach(s => {
+    const box = document.getElementById(map[s]);
+    const status = box.parentElement.querySelector('.fault-status');
+    const isFailing = (failService === 'payments' && s === 'payments') ||
+                      (failService === 'orders' && s === 'orders');
+
+    box.className = 'fault-service ' + (isFailing ? 'fail' : 'ok');
+    status.className = 'fault-status ' + (isFailing ? 'fail' : 'ok');
+    status.textContent = isFailing ? 'FALLO' : 'OK';
+  });
+}
+
+// ── Smooth Nav ──
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+
+</body>
+</html>

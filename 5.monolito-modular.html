@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monolito Modular — Arquitectura de Software</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@300;400;600&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0c0f;
+    --bg2: #111318;
+    --bg3: #181b22;
+    --surface: #1e2230;
+    --border: #2a2f42;
+    --accent: #6ee7b7;
+    --accent2: #818cf8;
+    --accent3: #f472b6;
+    --warn: #fbbf24;
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --code: #a5f3fc;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Figtree', sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 3rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,12,15,0.85);
+    backdrop-filter: blur(16px);
+  }
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .nav-links {
+    display: flex; gap: 2rem; list-style: none;
+  }
+  .nav-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 8rem 3rem 5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset: 0; opacity: 0.06;
+    background-image:
+      linear-gradient(var(--accent2) 1px, transparent 1px),
+      linear-gradient(90deg, var(--accent2) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .hero-glow {
+    position: absolute;
+    width: 700px; height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(110,231,183,0.07) 0%, transparent 70%);
+    top: -200px; right: -100px;
+    pointer-events: none;
+  }
+  .hero-glow2 {
+    position: absolute;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(129,140,248,0.06) 0%, transparent 70%);
+    bottom: -100px; left: 10%;
+    pointer-events: none;
+  }
+  .hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0; animation: fadeUp .6s .1s ease forwards;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(3rem, 7vw, 6rem);
+    line-height: 1.05;
+    max-width: 14ch;
+    margin-bottom: 1.5rem;
+    opacity: 0; animation: fadeUp .7s .25s ease forwards;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 55ch;
+    margin-bottom: 3rem;
+    font-weight: 300;
+    opacity: 0; animation: fadeUp .7s .4s ease forwards;
+  }
+  .hero-cta {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    opacity: 0; animation: fadeUp .7s .55s ease forwards;
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .85rem 1.8rem;
+    background: var(--accent);
+    color: #0b0c0f;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(110,231,183,.25); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .85rem 1.8rem;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: border-color .2s, color .2s;
+  }
+  .btn-ghost:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ─── SECTIONS ─── */
+  section { padding: 6rem 3rem; }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem;
+    color: var(--accent2);
+    letter-spacing: .25em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    line-height: 1.15;
+    margin-bottom: 1.5rem;
+  }
+  .lead { color: var(--muted); font-weight: 300; font-size: 1.05rem; max-width: 65ch; margin-bottom: 3rem; }
+
+  /* ─── WHAT IS ─── */
+  .what-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: start;
+    max-width: 1100px;
+  }
+  .what-text p { color: var(--muted); margin-bottom: 1.2rem; }
+  .what-text strong { color: var(--text); }
+  .definition-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .definition-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .definition-card blockquote {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .definition-card cite {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+  }
+
+  /* ─── DIAGRAM ─── */
+  .diagram-section { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .diagram-container { max-width: 1100px; }
+  .diagram-tabs {
+    display: flex; gap: .5rem; margin-bottom: 2.5rem;
+  }
+  .tab-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    padding: .5rem 1.2rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    transition: all .2s;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0c0f;
+    font-weight: 600;
+  }
+  .diagram-view { display: none; }
+  .diagram-view.active { display: block; }
+
+  svg.arch-diagram { width: 100%; max-width: 900px; display: block; margin: 0 auto; }
+
+  /* ─── PRINCIPLES ─── */
+  .principles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    max-width: 1100px;
+  }
+  .principle-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.8rem;
+    transition: border-color .2s, transform .2s;
+    cursor: default;
+  }
+  .principle-card:hover { border-color: var(--accent2); transform: translateY(-3px); }
+  .principle-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1.2rem;
+    font-size: 1.2rem;
+  }
+  .principle-card h3 {
+    font-family: 'Figtree', sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin-bottom: .6rem;
+  }
+  .principle-card p { font-size: .92rem; color: var(--muted); }
+
+  /* ─── COMPARISON ─── */
+  .comparison-section { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .comparison-table {
+    width: 100%;
+    max-width: 1100px;
+    border-collapse: collapse;
+    font-size: .92rem;
+    margin-top: 1rem;
+  }
+  .comparison-table thead tr {
+    border-bottom: 2px solid var(--border);
+  }
+  .comparison-table th {
+    padding: 1rem 1.2rem;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .comparison-table th:nth-child(2) { color: var(--warn); }
+  .comparison-table th:nth-child(3) { color: var(--accent); }
+  .comparison-table th:nth-child(4) { color: var(--accent2); }
+  .comparison-table td {
+    padding: .9rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+  .comparison-table tr:hover td { background: rgba(255,255,255,.02); }
+  .comparison-table td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: .05em;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: .15rem .5rem;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+  }
+  .badge-green { background: rgba(110,231,183,.12); color: var(--accent); }
+  .badge-red { background: rgba(244,114,182,.12); color: var(--accent3); }
+  .badge-yellow { background: rgba(251,191,36,.12); color: var(--warn); }
+
+  /* ─── WHEN TO USE ─── */
+  .when-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    max-width: 1100px;
+  }
+  .when-card {
+    border-radius: 12px;
+    padding: 2rem;
+    border: 1px solid;
+  }
+  .when-card.use {
+    background: rgba(110,231,183,.04);
+    border-color: rgba(110,231,183,.2);
+  }
+  .when-card.avoid {
+    background: rgba(244,114,182,.04);
+    border-color: rgba(244,114,182,.2);
+  }
+  .when-card-header {
+    display: flex; align-items: center; gap: .8rem;
+    margin-bottom: 1.5rem;
+  }
+  .when-card-header h3 {
+    font-family: 'Figtree', sans-serif;
+    font-weight: 600; font-size: 1.05rem;
+  }
+  .when-card.use .when-card-header h3 { color: var(--accent); }
+  .when-card.avoid .when-card-header h3 { color: var(--accent3); }
+  .when-list { list-style: none; }
+  .when-list li {
+    display: flex; gap: .8rem; align-items: flex-start;
+    font-size: .93rem; color: var(--muted);
+    margin-bottom: .75rem;
+  }
+  .when-list li::before {
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .8rem;
+    margin-top: .15rem;
+  }
+  .when-card.use .when-list li::before { content: '→'; color: var(--accent); }
+  .when-card.avoid .when-list li::before { content: '✕'; color: var(--accent3); }
+
+  /* ─── CODE ─── */
+  .code-section { background: var(--bg); }
+  .code-example {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    max-width: 1100px;
+  }
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,.02);
+  }
+  .code-dots { display: flex; gap: .5rem; }
+  .code-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .code-tabs { display: flex; gap: .5rem; }
+  .code-tab {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    padding: .3rem .8rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .04em;
+  }
+  .code-tab.active { background: var(--surface); color: var(--code); border-color: var(--accent2); }
+  pre {
+    padding: 1.8rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .82rem;
+    line-height: 1.75;
+  }
+  .code-display { display: none; }
+  .code-display.active { display: block; }
+  .kw { color: var(--accent2); }
+  .cls { color: var(--warn); }
+  .fn { color: var(--accent); }
+  .str { color: var(--accent3); }
+  .cm { color: #4a5168; font-style: italic; }
+
+  /* ─── BENEFITS / PILLS ─── */
+  .benefits-section { background: var(--bg2); border-top: 1px solid var(--border); }
+  .benefit-row {
+    display: flex; gap: 1.5rem; flex-wrap: wrap; max-width: 1100px;
+    margin-bottom: 1rem;
+  }
+  .benefit-pill {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .7rem 1.2rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: .88rem;
+    transition: all .2s;
+    cursor: default;
+  }
+  .benefit-pill:hover { border-color: var(--accent); color: var(--accent); transform: scale(1.03); }
+  .benefit-pill span:first-child { font-size: 1rem; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem;
+    color: var(--accent);
+  }
+  footer p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem;
+    color: var(--muted);
+    letter-spacing: .06em;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    section { padding: 4rem 1.5rem; }
+    .hero { padding: 7rem 1.5rem 4rem; }
+    .what-grid, .when-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">// arch.docs</div>
+  <ul class="nav-links">
+    <li><a href="#que-es">Concepto</a></li>
+    <li><a href="#diagrama">Diagrama</a></li>
+    <li><a href="#principios">Principios</a></li>
+    <li><a href="#comparativa">Comparativa</a></li>
+    <li><a href="#cuando">Cuándo usarlo</a></li>
+    <li><a href="#codigo">Código</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="hero-tag">Arquitectura de Software · Guía Completa</div>
+  <h1>Monolito <em>Modular</em></h1>
+  <p class="hero-sub">Un único sistema desplegable, diseñado con fronteras internas bien definidas. La claridad de los microservicios, la simplicidad del monolito.</p>
+  <div class="hero-cta">
+    <a href="#que-es" class="btn-primary">Explorar ↓</a>
+    <a href="#comparativa" class="btn-ghost">Ver comparativa</a>
+  </div>
+</section>
+
+<!-- QUÉ ES -->
+<section id="que-es">
+  <div class="section-label">01 — Concepto</div>
+  <h2>¿Qué es un<br>Monolito Modular?</h2>
+  <div class="what-grid reveal">
+    <div class="what-text">
+      <p>Un <strong>monolito modular</strong> es un patrón arquitectónico donde toda la aplicación vive en un único proceso desplegable, pero su código interno está organizado en <strong>módulos altamente cohesivos y débilmente acoplados</strong>.</p>
+      <p>A diferencia del monolito tradicional —donde todo está entrelazado sin fronteras claras—, el monolito modular establece <strong>límites explícitos</strong> entre dominios de negocio que se respetan a través de interfaces bien definidas.</p>
+      <p>Y a diferencia de los microservicios, evita la complejidad operacional de gestionar múltiples servicios en red: no hay llamadas HTTP internas, no hay coreografía de servicios, no hay duplicación de infraestructura.</p>
+    </div>
+    <div class="definition-card">
+      <blockquote>"Un sistema que es monolítico en despliegue pero modular en diseño."</blockquote>
+      <cite>— Principio fundamental</cite>
+      <div style="margin-top:1.5rem; display:flex; flex-direction:column; gap:.8rem;">
+        <div style="display:flex;align-items:center;gap:.8rem;">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></span>
+          <span style="font-size:.88rem;color:var(--muted)">Un solo artefacto de despliegue</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.8rem;">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></span>
+          <span style="font-size:.88rem;color:var(--muted)">Múltiples módulos internos independientes</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.8rem;">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></span>
+          <span style="font-size:.88rem;color:var(--muted)">Fronteras de dominio explícitas</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.8rem;">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></span>
+          <span style="font-size:.88rem;color:var(--muted)">Comunicación por interfaces, no por red</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DIAGRAMA -->
+<section id="diagrama" class="diagram-section">
+  <div class="section-label">02 — Arquitectura Visual</div>
+  <h2>Cómo se estructura</h2>
+  <p class="lead">Compara visualmente los tres patrones arquitectónicos principales.</p>
+  <div class="diagram-container reveal">
+    <div class="diagram-tabs">
+      <button class="tab-btn active" onclick="showDiagram('monolith-classic')">Monolito Clásico</button>
+      <button class="tab-btn" onclick="showDiagram('monolith-modular')">Monolito Modular</button>
+      <button class="tab-btn" onclick="showDiagram('microservices')">Microservicios</button>
+    </div>
+
+    <!-- MONOLITO CLÁSICO -->
+    <div id="diag-monolith-classic" class="diagram-view active">
+      <svg class="arch-diagram" viewBox="0 0 860 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gWarn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity=".2"/><stop offset="100%" stop-color="#fbbf24" stop-opacity=".05"/></linearGradient>
+        </defs>
+        <!-- Container -->
+        <rect x="60" y="40" width="740" height="320" rx="12" fill="url(#gWarn)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <text x="430" y="28" fill="#fbbf24" font-family="JetBrains Mono" font-size="11" text-anchor="middle" letter-spacing="2" opacity=".8">PROCESO ÚNICO — SIN FRONTERAS CLARAS</text>
+        <!-- Spaghetti modules -->
+        <rect x="100" y="80" width="150" height="80" rx="8" fill="#1e2230" stroke="#4a5168" stroke-width="1"/>
+        <text x="175" y="116" fill="#7a8099" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Usuarios</text>
+        <text x="175" y="132" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle">+ lógica mezclada</text>
+
+        <rect x="355" y="80" width="150" height="80" rx="8" fill="#1e2230" stroke="#4a5168" stroke-width="1"/>
+        <text x="430" y="116" fill="#7a8099" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Pedidos</text>
+        <text x="430" y="132" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle">+ lógica mezclada</text>
+
+        <rect x="610" y="80" width="150" height="80" rx="8" fill="#1e2230" stroke="#4a5168" stroke-width="1"/>
+        <text x="685" y="116" fill="#7a8099" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Inventario</text>
+        <text x="685" y="132" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle">+ lógica mezclada</text>
+
+        <rect x="100" y="240" width="150" height="80" rx="8" fill="#1e2230" stroke="#4a5168" stroke-width="1"/>
+        <text x="175" y="276" fill="#7a8099" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Pagos</text>
+        <text x="175" y="292" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle">+ lógica mezclada</text>
+
+        <rect x="355" y="240" width="150" height="80" rx="8" fill="#1e2230" stroke="#4a5168" stroke-width="1"/>
+        <text x="430" y="276" fill="#7a8099" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Notificaciones</text>
+        <text x="430" y="292" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle">+ lógica mezclada</text>
+
+        <rect x="610" y="240" width="150" height="80" rx="8" fill="#1e2230" stroke="#4a5168" stroke-width="1"/>
+        <text x="685" y="276" fill="#7a8099" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Reportes</text>
+        <text x="685" y="292" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle">+ lógica mezclada</text>
+
+        <!-- Connections — chaotic -->
+        <line x1="250" y1="120" x2="355" y2="120" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="505" y1="120" x2="610" y2="120" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="175" y1="160" x2="175" y2="240" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="430" y1="160" x2="430" y2="240" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="685" y1="160" x2="685" y2="240" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="250" y1="280" x2="355" y2="280" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="505" y1="280" x2="610" y2="280" stroke="#fbbf24" stroke-width="1.5" opacity=".4"/>
+        <line x1="250" y1="130" x2="610" y2="260" stroke="#fbbf24" stroke-width="1" opacity=".25" stroke-dasharray="4,3"/>
+        <line x1="250" y1="260" x2="610" y2="130" stroke="#fbbf24" stroke-width="1" opacity=".25" stroke-dasharray="4,3"/>
+        <line x1="175" y1="160" x2="685" y2="240" stroke="#fbbf24" stroke-width="1" opacity=".2" stroke-dasharray="3,4"/>
+      </svg>
+    </div>
+
+    <!-- MONOLITO MODULAR -->
+    <div id="diag-monolith-modular" class="diagram-view">
+      <svg class="arch-diagram" viewBox="0 0 860 440" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gAccent" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ee7b7" stop-opacity=".15"/><stop offset="100%" stop-color="#6ee7b7" stop-opacity=".03"/></linearGradient>
+          <marker id="arrowG" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#6ee7b7" opacity=".7"/>
+          </marker>
+        </defs>
+        <!-- Main container -->
+        <rect x="30" y="10" width="800" height="420" rx="14" fill="url(#gAccent)" stroke="#6ee7b7" stroke-width="1.5" opacity=".9"/>
+        <text x="430" y="34" fill="#6ee7b7" font-family="JetBrains Mono" font-size="11" text-anchor="middle" letter-spacing="2" opacity=".9">PROCESO ÚNICO — CON FRONTERAS CLARAS</text>
+
+        <!-- API Gateway -->
+        <rect x="355" y="55" width="150" height="50" rx="8" fill="#1e2230" stroke="#818cf8" stroke-width="1.5"/>
+        <text x="430" y="76" fill="#818cf8" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1">API GATEWAY</text>
+        <text x="430" y="93" fill="#4a5168" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Entrada única</text>
+
+        <!-- Modules row -->
+        <!-- Módulo Usuarios -->
+        <rect x="60" y="160" width="160" height="110" rx="10" fill="#181b22" stroke="#6ee7b7" stroke-width="1.5"/>
+        <rect x="60" y="160" width="160" height="26" rx="10" fill="rgba(110,231,183,.1)"/>
+        <rect x="60" y="178" width="160" height="8" rx="0" fill="rgba(110,231,183,.1)"/>
+        <text x="140" y="178" fill="#6ee7b7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1" font-weight="600">USUARIOS</text>
+        <text x="75" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· UserService</text>
+        <text x="75" y="220" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· AuthService</text>
+        <text x="75" y="235" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· UserRepository</text>
+        <text x="75" y="250" fill="#4a5168" font-family="JetBrains Mono" font-size="9">[ interfaz pública ]</text>
+
+        <!-- Módulo Pedidos -->
+        <rect x="350" y="160" width="160" height="110" rx="10" fill="#181b22" stroke="#6ee7b7" stroke-width="1.5"/>
+        <rect x="350" y="160" width="160" height="26" rx="10" fill="rgba(110,231,183,.1)"/>
+        <rect x="350" y="178" width="160" height="8" rx="0" fill="rgba(110,231,183,.1)"/>
+        <text x="430" y="178" fill="#6ee7b7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1" font-weight="600">PEDIDOS</text>
+        <text x="365" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· OrderService</text>
+        <text x="365" y="220" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· OrderRepository</text>
+        <text x="365" y="235" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· OrderValidator</text>
+        <text x="365" y="250" fill="#4a5168" font-family="JetBrains Mono" font-size="9">[ interfaz pública ]</text>
+
+        <!-- Módulo Pagos -->
+        <rect x="640" y="160" width="160" height="110" rx="10" fill="#181b22" stroke="#6ee7b7" stroke-width="1.5"/>
+        <rect x="640" y="160" width="160" height="26" rx="10" fill="rgba(110,231,183,.1)"/>
+        <rect x="640" y="178" width="160" height="8" rx="0" fill="rgba(110,231,183,.1)"/>
+        <text x="720" y="178" fill="#6ee7b7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1" font-weight="600">PAGOS</text>
+        <text x="655" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· PaymentService</text>
+        <text x="655" y="220" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· PaymentGateway</text>
+        <text x="655" y="235" fill="#7a8099" font-family="JetBrains Mono" font-size="9">· InvoiceService</text>
+        <text x="655" y="250" fill="#4a5168" font-family="JetBrains Mono" font-size="9">[ interfaz pública ]</text>
+
+        <!-- DB compartida pero con schemas -->
+        <rect x="200" y="340" width="460" height="60" rx="8" fill="#111318" stroke="#2a2f42" stroke-width="1"/>
+        <text x="430" y="362" fill="#4a5168" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1">BASE DE DATOS COMPARTIDA</text>
+        <rect x="220" y="370" width="100" height="18" rx="4" fill="rgba(110,231,183,.08)" stroke="rgba(110,231,183,.2)" stroke-width="1"/>
+        <text x="270" y="383" fill="#6ee7b7" font-family="JetBrains Mono" font-size="8" text-anchor="middle">schema:users</text>
+        <rect x="380" y="370" width="100" height="18" rx="4" fill="rgba(110,231,183,.08)" stroke="rgba(110,231,183,.2)" stroke-width="1"/>
+        <text x="430" y="383" fill="#6ee7b7" font-family="JetBrains Mono" font-size="8" text-anchor="middle">schema:orders</text>
+        <rect x="540" y="370" width="100" height="18" rx="4" fill="rgba(110,231,183,.08)" stroke="rgba(110,231,183,.2)" stroke-width="1"/>
+        <text x="590" y="383" fill="#6ee7b7" font-family="JetBrains Mono" font-size="8" text-anchor="middle">schema:payments</text>
+
+        <!-- Arrows: gateway → modules -->
+        <line x1="430" y1="105" x2="140" y2="160" stroke="#6ee7b7" stroke-width="1.2" opacity=".5" marker-end="url(#arrowG)"/>
+        <line x1="430" y1="105" x2="430" y2="160" stroke="#6ee7b7" stroke-width="1.2" opacity=".5" marker-end="url(#arrowG)"/>
+        <line x1="430" y1="105" x2="720" y2="160" stroke="#6ee7b7" stroke-width="1.2" opacity=".5" marker-end="url(#arrowG)"/>
+
+        <!-- Arrows: modules ↔ (interface calls) -->
+        <line x1="220" y1="215" x2="350" y2="215" stroke="#6ee7b7" stroke-width="1" opacity=".35" stroke-dasharray="4,3" marker-end="url(#arrowG)"/>
+        <line x1="510" y1="215" x2="640" y2="215" stroke="#6ee7b7" stroke-width="1" opacity=".35" stroke-dasharray="4,3" marker-end="url(#arrowG)"/>
+
+        <!-- Arrows to DB -->
+        <line x1="140" y1="270" x2="270" y2="340" stroke="#4a5168" stroke-width="1" opacity=".6" marker-end="url(#arrowG)"/>
+        <line x1="430" y1="270" x2="430" y2="340" stroke="#4a5168" stroke-width="1" opacity=".6" marker-end="url(#arrowG)"/>
+        <line x1="720" y1="270" x2="590" y2="340" stroke="#4a5168" stroke-width="1" opacity=".6" marker-end="url(#arrowG)"/>
+      </svg>
+    </div>
+
+    <!-- MICROSERVICIOS -->
+    <div id="diag-microservices" class="diagram-view">
+      <svg class="arch-diagram" viewBox="0 0 860 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowP" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#818cf8" opacity=".7"/>
+          </marker>
+        </defs>
+        <!-- API GW -->
+        <rect x="330" y="20" width="200" height="50" rx="8" fill="#1e2230" stroke="#818cf8" stroke-width="1.5"/>
+        <text x="430" y="41" fill="#818cf8" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1">API GATEWAY</text>
+        <text x="430" y="58" fill="#4a5168" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Load Balancer + Routing</text>
+
+        <!-- Services -->
+        <rect x="40" y="130" width="150" height="100" rx="8" fill="#1e2230" stroke="#818cf8" stroke-width="1"/>
+        <text x="115" y="152" fill="#818cf8" font-family="JetBrains Mono" font-size="9" text-anchor="middle" letter-spacing="1">SVC:USUARIOS</text>
+        <text x="55" y="175" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Puerto: 8001</text>
+        <text x="55" y="190" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Container: Docker</text>
+        <text x="55" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="8">DB: Postgres #1</text>
+        <text x="55" y="220" fill="#4a5168" font-family="JetBrains Mono" font-size="8">[ proceso propio ]</text>
+
+        <rect x="230" y="130" width="150" height="100" rx="8" fill="#1e2230" stroke="#818cf8" stroke-width="1"/>
+        <text x="305" y="152" fill="#818cf8" font-family="JetBrains Mono" font-size="9" text-anchor="middle" letter-spacing="1">SVC:PEDIDOS</text>
+        <text x="245" y="175" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Puerto: 8002</text>
+        <text x="245" y="190" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Container: Docker</text>
+        <text x="245" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="8">DB: Postgres #2</text>
+        <text x="245" y="220" fill="#4a5168" font-family="JetBrains Mono" font-size="8">[ proceso propio ]</text>
+
+        <rect x="420" y="130" width="150" height="100" rx="8" fill="#1e2230" stroke="#818cf8" stroke-width="1"/>
+        <text x="495" y="152" fill="#818cf8" font-family="JetBrains Mono" font-size="9" text-anchor="middle" letter-spacing="1">SVC:PAGOS</text>
+        <text x="435" y="175" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Puerto: 8003</text>
+        <text x="435" y="190" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Container: Docker</text>
+        <text x="435" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="8">DB: MongoDB</text>
+        <text x="435" y="220" fill="#4a5168" font-family="JetBrains Mono" font-size="8">[ proceso propio ]</text>
+
+        <rect x="610" y="130" width="150" height="100" rx="8" fill="#1e2230" stroke="#818cf8" stroke-width="1"/>
+        <text x="685" y="152" fill="#818cf8" font-family="JetBrains Mono" font-size="9" text-anchor="middle" letter-spacing="1">SVC:NOTIF.</text>
+        <text x="625" y="175" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Puerto: 8004</text>
+        <text x="625" y="190" fill="#7a8099" font-family="JetBrains Mono" font-size="8">Container: Docker</text>
+        <text x="625" y="205" fill="#7a8099" font-family="JetBrains Mono" font-size="8">DB: Redis</text>
+        <text x="625" y="220" fill="#4a5168" font-family="JetBrains Mono" font-size="8">[ proceso propio ]</text>
+
+        <!-- Message broker -->
+        <rect x="280" y="300" width="300" height="50" rx="8" fill="#111318" stroke="#f472b6" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="430" y="322" fill="#f472b6" font-family="JetBrains Mono" font-size="10" text-anchor="middle" letter-spacing="1">MESSAGE BROKER (RabbitMQ/Kafka)</text>
+        <text x="430" y="340" fill="#4a5168" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Comunicación asíncrona entre servicios</text>
+
+        <!-- Arrows -->
+        <line x1="430" y1="70" x2="115" y2="130" stroke="#818cf8" stroke-width="1" opacity=".5" marker-end="url(#arrowP)"/>
+        <line x1="430" y1="70" x2="305" y2="130" stroke="#818cf8" stroke-width="1" opacity=".5" marker-end="url(#arrowP)"/>
+        <line x1="430" y1="70" x2="495" y2="130" stroke="#818cf8" stroke-width="1" opacity=".5" marker-end="url(#arrowP)"/>
+        <line x1="430" y1="70" x2="685" y2="130" stroke="#818cf8" stroke-width="1" opacity=".5" marker-end="url(#arrowP)"/>
+
+        <!-- HTTP calls between services -->
+        <path d="M190 180 Q250 150 230 180" stroke="#818cf8" stroke-width="1" fill="none" opacity=".35" stroke-dasharray="3,3"/>
+        <line x1="305" y1="230" x2="340" y2="300" stroke="#f472b6" stroke-width="1" opacity=".4" marker-end="url(#arrowP)"/>
+        <line x1="495" y1="230" x2="450" y2="300" stroke="#f472b6" stroke-width="1" opacity=".4" marker-end="url(#arrowP)"/>
+        <line x1="685" y1="230" x2="560" y2="300" stroke="#f472b6" stroke-width="1" opacity=".4" marker-end="url(#arrowP)"/>
+
+        <!-- Labels HTTP -->
+        <text x="215" y="163" fill="#818cf8" font-family="JetBrains Mono" font-size="8" opacity=".6">HTTP/gRPC</text>
+        <text x="325" y="270" fill="#f472b6" font-family="JetBrains Mono" font-size="8" opacity=".6">eventos</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- PRINCIPIOS -->
+<section id="principios">
+  <div class="section-label">03 — Fundamentos</div>
+  <h2>Principios Clave</h2>
+  <p class="lead">Los seis pilares que definen un verdadero monolito modular bien diseñado.</p>
+  <div class="principles-grid">
+    <div class="principle-card reveal">
+      <div class="principle-icon" style="background:rgba(110,231,183,.1)">🧩</div>
+      <h3>Cohesión por Dominio</h3>
+      <p>Cada módulo agrupa todo lo relacionado con un único dominio de negocio: entidades, casos de uso, repositorios y servicios de ese contexto acotado.</p>
+    </div>
+    <div class="principle-card reveal">
+      <div class="principle-icon" style="background:rgba(129,140,248,.1)">🚪</div>
+      <h3>Interfaces Públicas Explícitas</h3>
+      <p>Los módulos exponen solo lo necesario a través de una fachada pública. El resto de sus clases son privadas o internas y no deben ser accedidas desde fuera.</p>
+    </div>
+    <div class="principle-card reveal">
+      <div class="principle-icon" style="background:rgba(244,114,182,.1)">🔗</div>
+      <h3>Acoplamiento Mínimo</h3>
+      <p>Un módulo solo depende de las interfaces públicas de otros módulos. Nunca accede directamente a implementaciones internas de otro módulo.</p>
+    </div>
+    <div class="principle-card reveal">
+      <div class="principle-icon" style="background:rgba(251,191,36,.1)">📦</div>
+      <h3>Estructura de Paquetes como Límite</h3>
+      <p>La organización de carpetas y paquetes del proyecto refleja los módulos. Herramientas o convenciones refuerzan que los límites no se crucen.</p>
+    </div>
+    <div class="principle-card reveal">
+      <div class="principle-icon" style="background:rgba(110,231,183,.1)">🗄️</div>
+      <h3>Separación de Datos</h3>
+      <p>Aunque haya una sola base de datos, cada módulo usa su propio esquema o prefijo de tablas. Ningún módulo accede a las tablas de otro directamente.</p>
+    </div>
+    <div class="principle-card reveal">
+      <div class="principle-icon" style="background:rgba(129,140,248,.1)">🔄</div>
+      <h3>Preparado para Extraer</h3>
+      <p>Si un módulo necesita escalar de forma independiente, su diseño permite extraerlo como microservicio sin refactorizaciones masivas en el resto del sistema.</p>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARATIVA -->
+<section id="comparativa" class="comparison-section">
+  <div class="section-label">04 — Comparativa</div>
+  <h2>¿Cuál elegir?</h2>
+  <p class="lead">Comparación honesta entre las tres arquitecturas según distintos criterios.</p>
+  <div class="reveal" style="overflow-x:auto;">
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th>Criterio</th>
+          <th>Monolito Clásico</th>
+          <th>Monolito Modular</th>
+          <th>Microservicios</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Complejidad inicial</td>
+          <td><span class="badge badge-green">Baja</span></td>
+          <td><span class="badge badge-green">Baja–Media</span></td>
+          <td><span class="badge badge-red">Alta</span></td>
+        </tr>
+        <tr>
+          <td>Despliegue</td>
+          <td><span class="badge badge-green">Simple</span></td>
+          <td><span class="badge badge-green">Simple</span></td>
+          <td><span class="badge badge-red">Complejo</span></td>
+        </tr>
+        <tr>
+          <td>Escalabilidad</td>
+          <td><span class="badge badge-red">Todo o nada</span></td>
+          <td><span class="badge badge-yellow">Todo o nada (migrable)</span></td>
+          <td><span class="badge badge-green">Por servicio</span></td>
+        </tr>
+        <tr>
+          <td>Mantenibilidad</td>
+          <td><span class="badge badge-red">Difícil a largo plazo</span></td>
+          <td><span class="badge badge-green">Alta con disciplina</span></td>
+          <td><span class="badge badge-yellow">Depende del equipo</span></td>
+        </tr>
+        <tr>
+          <td>Latencia interna</td>
+          <td><span class="badge badge-green">Mínima</span></td>
+          <td><span class="badge badge-green">Mínima</span></td>
+          <td><span class="badge badge-red">Red overhead</span></td>
+        </tr>
+        <tr>
+          <td>Observabilidad</td>
+          <td><span class="badge badge-yellow">Simple</span></td>
+          <td><span class="badge badge-yellow">Simple</span></td>
+          <td><span class="badge badge-red">Trazabilidad distribuida</span></td>
+        </tr>
+        <tr>
+          <td>Independencia de equipos</td>
+          <td><span class="badge badge-red">Nula</span></td>
+          <td><span class="badge badge-yellow">Parcial</span></td>
+          <td><span class="badge badge-green">Alta</span></td>
+        </tr>
+        <tr>
+          <td>Testeo</td>
+          <td><span class="badge badge-yellow">En proceso único</span></td>
+          <td><span class="badge badge-green">Por módulo o integral</span></td>
+          <td><span class="badge badge-red">Tests de contrato + E2E complejos</span></td>
+        </tr>
+        <tr>
+          <td>Tamaño de equipo ideal</td>
+          <td>1–5 personas</td>
+          <td>5–50 personas</td>
+          <td>50+ personas</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- CUÁNDO USARLO -->
+<section id="cuando">
+  <div class="section-label">05 — Criterios de Elección</div>
+  <h2>¿Cuándo elegirlo?</h2>
+  <p class="lead">El monolito modular brilla en contextos específicos. Conoce cuándo es la elección correcta.</p>
+  <div class="when-grid reveal">
+    <div class="when-card use">
+      <div class="when-card-header">
+        <span style="font-size:1.4rem">✅</span>
+        <h3>Úsalo cuando...</h3>
+      </div>
+      <ul class="when-list">
+        <li>Tu equipo tiene menos de 50 personas y aún no necesitas escalar de forma independiente por dominio</li>
+        <li>Estás construyendo un nuevo producto y los límites del dominio aún no están del todo claros</li>
+        <li>Quieres evitar la complejidad operacional de Kubernetes, Service Mesh y trazabilidad distribuida</li>
+        <li>Tienes un monolito clásico que creció sin control y necesitas recuperar orden sin reescribirlo todo</li>
+        <li>Tu producto necesita iteración rápida: el despliegue único reduce el tiempo de ciclo</li>
+        <li>Buscas un camino evolutivo: podrás extraer microservicios más adelante si el negocio lo requiere</li>
+      </ul>
+    </div>
+    <div class="when-card avoid">
+      <div class="when-card-header">
+        <span style="font-size:1.4rem">⛔</span>
+        <h3>Evítalo cuando...</h3>
+      </div>
+      <ul class="when-list">
+        <li>Distintas partes del sistema tienen picos de carga radicalmente diferentes que requieren escalado independiente</li>
+        <li>Tienes múltiples equipos grandes que necesitan ciclos de despliegue completamente independientes</li>
+        <li>Diferentes módulos requieren tecnologías o runtimes incompatibles entre sí</li>
+        <li>La resiliencia de cada componente es crítica: un fallo no puede afectar al sistema completo</li>
+        <li>Tienes requerimientos regulatorios que obligan a aislar ciertos componentes en infraestructura separada</li>
+        <li>El dominio es lo suficientemente estable y bien comprendido como para justificar la inversión en microservicios</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CÓDIGO -->
+<section id="codigo" class="code-section">
+  <div class="section-label">06 — Implementación</div>
+  <h2>Estructura de Código</h2>
+  <p class="lead">Ejemplos concretos de cómo organizar un monolito modular en la práctica.</p>
+  <div class="code-example reveal">
+    <div class="code-header">
+      <div class="code-dots">
+        <div class="code-dot" style="background:#ff5f56"></div>
+        <div class="code-dot" style="background:#ffbd2e"></div>
+        <div class="code-dot" style="background:#27c93f"></div>
+      </div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showCode('estructura')">Estructura</button>
+        <button class="code-tab" onclick="showCode('modulo')">Módulo</button>
+        <button class="code-tab" onclick="showCode('interfaz')">Interfaz Pública</button>
+      </div>
+    </div>
+    <div id="code-estructura" class="code-display active">
+      <pre><span class="cm"># Estructura de directorios de un Monolito Modular</span>
+
+src/
+├── modules/
+│   ├── <span class="cls">users</span>/                  <span class="cm"># Módulo de Usuarios</span>
+│   │   ├── <span class="fn">public</span>/            <span class="cm"># Interfaz pública del módulo</span>
+│   │   │   ├── UsersFacade.ts
+│   │   │   └── dtos/
+│   │   ├── domain/            <span class="cm"># Dominio (privado)</span>
+│   │   │   ├── User.ts
+│   │   │   └── UserRepository.ts
+│   │   ├── application/       <span class="cm"># Casos de uso (privados)</span>
+│   │   │   ├── CreateUser.ts
+│   │   │   └── AuthenticateUser.ts
+│   │   └── infrastructure/    <span class="cm"># Adapters (privados)</span>
+│   │       └── PostgresUserRepo.ts
+│   │
+│   ├── <span class="cls">orders</span>/                <span class="cm"># Módulo de Pedidos</span>
+│   │   ├── <span class="fn">public</span>/
+│   │   │   └── OrdersFacade.ts
+│   │   ├── domain/
+│   │   ├── application/
+│   │   └── infrastructure/
+│   │
+│   └── <span class="cls">payments</span>/              <span class="cm"># Módulo de Pagos</span>
+│       ├── <span class="fn">public</span>/
+│       │   └── PaymentsFacade.ts
+│       ├── domain/
+│       └── application/
+│
+├── <span class="fn">shared</span>/                    <span class="cm"># Código verdaderamente compartido</span>
+│   ├── events/                <span class="cm"># Bus de eventos interno</span>
+│   └── primitives/
+│
+└── api/                       <span class="cm"># Capa de entrada (HTTP)</span>
+    └── controllers/</pre>
+    </div>
+    <div id="code-modulo" class="code-display">
+      <pre><span class="cm">// orders/application/CreateOrder.ts (interno, privado)</span>
+
+<span class="kw">import</span> { OrderRepository } <span class="kw">from</span> <span class="str">'../domain/OrderRepository'</span>;
+<span class="kw">import</span> { UsersFacade } <span class="kw">from</span> <span class="str">'../../users/public/UsersFacade'</span>; <span class="cm">// ✅ solo fachada</span>
+<span class="kw">import</span> { PaymentsFacade } <span class="kw">from</span> <span class="str">'../../payments/public/PaymentsFacade'</span>;
+
+<span class="cm">// ❌ INCORRECTO: import { User } from '../../users/domain/User'</span>
+<span class="cm">// ❌ INCORRECTO: import { PostgresUserRepo } from '../../users/infrastructure/...'</span>
+
+<span class="kw">export class</span> <span class="cls">CreateOrderUseCase</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> orders: <span class="cls">OrderRepository</span>,
+    <span class="kw">private</span> users: <span class="cls">UsersFacade</span>,      <span class="cm">// Depende de la interfaz pública</span>
+    <span class="kw">private</span> payments: <span class="cls">PaymentsFacade</span>
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">execute</span>(command: <span class="cls">CreateOrderCommand</span>) {
+    <span class="cm">// Valida usuario a través de la fachada, no del repo interno</span>
+    <span class="kw">const</span> user = <span class="kw">await</span> <span class="kw">this</span>.users.<span class="fn">findById</span>(command.userId);
+    <span class="kw">if</span> (!user) <span class="kw">throw new</span> <span class="cls">Error</span>(<span class="str">'Usuario no encontrado'</span>);
+
+    <span class="kw">const</span> order = <span class="cls">Order</span>.<span class="fn">create</span>(user.id, command.items);
+    <span class="kw">await</span> <span class="kw">this</span>.orders.<span class="fn">save</span>(order);
+
+    <span class="cm">// Inicia pago a través de la fachada de Pagos</span>
+    <span class="kw">await</span> <span class="kw">this</span>.payments.<span class="fn">initiate</span>({
+      orderId: order.id,
+      amount: order.total,
+      currency: <span class="str">'USD'</span>
+    });
+
+    <span class="kw">return</span> order.id;
+  }
+}</pre>
+    </div>
+    <div id="code-interfaz" class="code-display">
+      <pre><span class="cm">// users/public/UsersFacade.ts — Interfaz pública del módulo</span>
+<span class="cm">// TODO lo que no esté aquí es PRIVADO al módulo</span>
+
+<span class="kw">export interface</span> <span class="cls">UserSummaryDto</span> {
+  id: <span class="kw">string</span>;
+  email: <span class="kw">string</span>;
+  name: <span class="kw">string</span>;
+  isActive: <span class="kw">boolean</span>;
+}
+
+<span class="kw">export class</span> <span class="cls">UsersFacade</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> findUser: <span class="cls">FindUserUseCase</span>, ...) {}
+
+  <span class="cm">/** Único método público para consultar usuarios */</span>
+  <span class="kw">async</span> <span class="fn">findById</span>(id: <span class="kw">string</span>): <span class="cls">Promise</span>&lt;<span class="cls">UserSummaryDto</span> | null&gt; {
+    <span class="kw">return</span> <span class="kw">this</span>.findUser.<span class="fn">execute</span>(id);
+  }
+
+  <span class="cm">/** Solo expone lo necesario para autenticación */</span>
+  <span class="kw">async</span> <span class="fn">verifyCredentials</span>(email: <span class="kw">string</span>, password: <span class="kw">string</span>): <span class="cls">Promise</span>&lt;<span class="kw">string</span>&gt; {
+    <span class="kw">return</span> <span class="kw">this</span>.authenticate.<span class="fn">execute</span>(email, password);
+  }
+}
+
+<span class="cm">// Exportaciones del módulo — barrel file controlado</span>
+<span class="cm">// users/public/index.ts</span>
+<span class="kw">export</span> { <span class="cls">UsersFacade</span> } <span class="kw">from</span> <span class="str">'./UsersFacade'</span>;
+<span class="kw">export type</span> { <span class="cls">UserSummaryDto</span> } <span class="kw">from</span> <span class="str">'./UsersFacade'</span>;
+<span class="cm">// No se exporta nada más del módulo</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section class="benefits-section">
+  <div class="section-label">07 — Beneficios</div>
+  <h2>Por qué funciona</h2>
+  <p class="lead">Los beneficios concretos que obtienes al adoptar este patrón.</p>
+  <div class="reveal">
+    <div class="benefit-row">
+      <div class="benefit-pill"><span>🚀</span> Despliegue simple y rápido</div>
+      <div class="benefit-pill"><span>🧪</span> Testing por módulo o end-to-end</div>
+      <div class="benefit-pill"><span>🔍</span> Debugging sin trazabilidad distribuida</div>
+      <div class="benefit-pill"><span>💡</span> Dominio explícito en el código</div>
+    </div>
+    <div class="benefit-row">
+      <div class="benefit-pill"><span>⚡</span> Llamadas en memoria, sin latencia de red</div>
+      <div class="benefit-pill"><span>📐</span> Refactoring seguro con interfaces claras</div>
+      <div class="benefit-pill"><span>🔐</span> Transacciones ACID entre módulos</div>
+      <div class="benefit-pill"><span>📈</span> Path de migración a microservicios</div>
+    </div>
+    <div class="benefit-row">
+      <div class="benefit-pill"><span>🛠️</span> Un solo pipeline de CI/CD</div>
+      <div class="benefit-pill"><span>🧩</span> Equipos pueden trabajar en módulos distintos</div>
+      <div class="benefit-pill"><span>📦</span> Un solo artefacto para gestionar</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Monolito Modular</div>
+  <p>Arquitectura de Software · Guía de referencia</p>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted)">
+    "Start with a modular monolith, extract when needed."
+  </p>
+</footer>
+
+<script>
+  // Tab diagrams
+  function showDiagram(id) {
+    document.querySelectorAll('.diagram-view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('diag-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // Code tabs
+  function showCode(id) {
+    document.querySelectorAll('.code-display').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.code-tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('code-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
